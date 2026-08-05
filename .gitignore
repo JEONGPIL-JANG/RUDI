@@ -1,0 +1,13 @@
+.dart_tool/
+.packages
+.pub/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.idea/
+*.iml
+.vscode/*.log
+android/.gradle/
+android/local.properties
+windows/flutter/ephemeral/
+web/favicon.png

@@ -1,0 +1,11 @@
+AGENTS.md, README.md, PROJECT_STATUS.md를 먼저 읽어.
+이 프로젝트는 RUDI 운동 인터벌 타이머의 Flutter v0.1 프로토타입이야.
+현재 기능과 데이터 스키마를 깨뜨리지 말고 작업해.
+
+우선 아래 순서로 진행해줘.
+1. flutter doctor -v, flutter pub get, flutter analyze, flutter test를 실행해 현재 상태를 점검한다.
+2. Android, Chrome, Windows 대상에서 발생할 수 있는 패키지 설정 문제를 확인한다.
+3. 루틴·블록 편집 활동 목록을 드래그 정렬 방식으로 개선한다.
+4. 타이머 완료 및 중단 기록 생성에 대한 테스트를 추가한다.
+5. 수정 후 flutter format lib test, flutter analyze, flutter test를 다시 실행한다.
+6. 변경 내용, 남은 문제, 다음 권장 작업을 PROJECT_STATUS.md에 반영한다.
