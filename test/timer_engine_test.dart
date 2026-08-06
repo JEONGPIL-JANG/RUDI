@@ -299,7 +299,7 @@ void main() {
     )..prepare(testRoutine(), const AppSettings());
 
     await engine.toggle();
-    expect(runtime.permissionRequests, 1);
+    expect(runtime.permissionRequests, 0);
     expect(runtime.starts, 1);
     expect(runtime.running, isTrue);
 
@@ -311,7 +311,7 @@ void main() {
     expect(runtime.running, isFalse);
 
     await engine.toggle();
-    expect(runtime.permissionRequests, 1);
+    expect(runtime.permissionRequests, 0);
     expect(runtime.starts, 2);
     expect(runtime.running, isTrue);
 

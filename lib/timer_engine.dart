@@ -431,7 +431,6 @@ class WorkoutTimerEngine extends ChangeNotifier {
     if (firstStart) {
       _started = true;
       _startedAt = _now();
-      await runtime.requestNotificationPermission();
     }
     await runtime.start(
       title: _routine?.name ?? 'RUDI 운동 진행 중',

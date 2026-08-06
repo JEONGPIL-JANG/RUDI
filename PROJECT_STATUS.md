@@ -1,7 +1,8 @@
-# RUDI Project Status — v0.1.0
+# RUDI Project Status — v0.2.0
 
 ## Implemented
 - Responsive application shell with Home, Routines, Blocks, Records, Settings.
+- Routine list cards use a vertical information flow with primary actions below the details and secondary actions in an overflow menu.
 - Routine CRUD, duplication, arbitrary work/rest item order.
 - Prep/cooldown, routine memo, per-routine alert override.
 - Per-item note, metronome enable, BPM 1–240 slider/direct input, 1–4 beats, and live timer preview.
@@ -20,10 +21,12 @@
 - Activity metronome using BPM × beats click cadence with first-beat accents, Korean TTS, optional note reading, haptic feedback, wake lock.
 - Non-blocking activity and memo speech so countdown rendering continues during TTS.
 - Android foreground workout runtime with a partial CPU wake lock and ongoing notification.
+- Android notification permission is requested when the app opens instead of when a workout starts.
 - Transient audio-focus ducking for countdown, transition, finish, activity-name, and memo cues while metronome clicks remain non-ducking.
 - Actual total/work/rest duration records with routine snapshots.
 - Calendar cells show total actual time, completion status, and counts only for multiple records, with per-day detail sheets.
 - Phone calendar cells use a dedicated weekday header and overflow-safe summaries.
+- Galaxy S26 Ultra-sized layouts and enlarged One UI text are covered by responsive overflow tests; the home summary and block cards adapt to phone width and content height.
 - Record reset is isolated in Settings data management behind confirmation.
 - Record memo, deletion, and routine recreation.
 - Local JSON persistence through SharedPreferences.

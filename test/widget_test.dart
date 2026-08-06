@@ -3,7 +3,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rudi/app.dart';
 import 'package:rudi/app_store.dart';
 import 'package:rudi/models.dart';
+import 'package:rudi/runtime_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _StartupRuntimeController extends NoopWorkoutRuntimeController {
+  int permissionRequests = 0;
+
+  @override
+  Future<void> requestNotificationPermission() async {
+    permissionRequests += 1;
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -16,6 +26,19 @@ void main() {
 
     expect(find.text('운동 흐름을 끊지 않는 타이머'), findsNothing);
     expect(find.text('전신 인터벌 기본'), findsWidgets);
+  });
+
+  testWidgets('notification permission is requested once when app opens', (
+    tester,
+  ) async {
+    final runtime = _StartupRuntimeController();
+
+    await tester.pumpWidget(
+      RudiApp(store: AppStore(), notificationPermissionController: runtime),
+    );
+    await tester.pump();
+
+    expect(runtime.permissionRequests, 1);
   });
 
   testWidgets('phone timer renders type label and all runtime controls', (

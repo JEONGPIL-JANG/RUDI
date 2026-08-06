@@ -9,9 +9,14 @@ import 'runtime_service.dart';
 import 'timer_engine.dart';
 
 class RudiApp extends StatelessWidget {
-  const RudiApp({super.key, required this.store});
+  const RudiApp({
+    super.key,
+    required this.store,
+    this.notificationPermissionController,
+  });
 
   final AppStore store;
+  final WorkoutRuntimeController? notificationPermissionController;
 
   @override
   Widget build(BuildContext context) {
@@ -52,15 +57,25 @@ class RudiApp extends StatelessWidget {
           ),
         ),
       ),
-      home: AppShell(store: store),
+      home: AppShell(
+        store: store,
+        notificationPermissionController:
+            notificationPermissionController ??
+            PlatformWorkoutRuntimeController(),
+      ),
     );
   }
 }
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, required this.store});
+  const AppShell({
+    super.key,
+    required this.store,
+    required this.notificationPermissionController,
+  });
 
   final AppStore store;
+  final WorkoutRuntimeController notificationPermissionController;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -68,6 +83,15 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await widget.notificationPermissionController
+          .requestNotificationPermission();
+    });
+  }
 
   static const destinations = <NavigationDestination>[
     NavigationDestination(
@@ -327,14 +351,11 @@ class HomePage extends StatelessWidget {
               ),
               borderRadius: BorderRadius.circular(24),
             ),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              runSpacing: 20,
-              spacing: 24,
-              children: <Widget>[
-                SizedBox(
-                  width: 620,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final compact = constraints.maxWidth < 700;
+                final routineSummary = ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 620),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
@@ -381,27 +402,44 @@ class HomePage extends StatelessWidget {
                       ),
                     ],
                   ),
-                ),
-                SizedBox(
-                  width: 190,
-                  child: Card(
-                    color: Colors.black.withValues(alpha: 0.18),
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        children: <Widget>[
-                          Text(
-                            '$weeklyCompleted',
-                            style: Theme.of(context).textTheme.displayMedium
-                                ?.copyWith(fontWeight: FontWeight.w900),
-                          ),
-                          const Text('이번 주 완료 운동'),
-                        ],
-                      ),
+                );
+                final weeklySummary = Card(
+                  color: Colors.black.withValues(alpha: 0.18),
+                  child: Padding(
+                    padding: EdgeInsets.all(compact ? 16 : 20),
+                    child: Column(
+                      children: <Widget>[
+                        Text(
+                          '$weeklyCompleted',
+                          style: Theme.of(context).textTheme.displayMedium
+                              ?.copyWith(fontWeight: FontWeight.w900),
+                        ),
+                        const Text('이번 주 완료 운동', textAlign: TextAlign.center),
+                      ],
                     ),
                   ),
-                ),
-              ],
+                );
+                if (compact) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      routineSummary,
+                      const SizedBox(height: 20),
+                      weeklySummary,
+                    ],
+                  );
+                }
+                return Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  runSpacing: 20,
+                  spacing: 24,
+                  children: <Widget>[
+                    routineSummary,
+                    SizedBox(width: 190, child: weeklySummary),
+                  ],
+                );
+              },
             ),
           ),
           const SizedBox(height: 16),
@@ -550,100 +588,138 @@ class RoutinesPage extends StatelessWidget {
               children: store.routines.map((routine) {
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                Text(
-                                  routine.name,
-                                  style: Theme.of(context).textTheme.titleLarge
-                                      ?.copyWith(fontWeight: FontWeight.w900),
-                                ),
-                                const SizedBox(height: 8),
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  children: <Widget>[
-                                    _Tag(
-                                      text: durationLabel(routine.totalSeconds),
-                                    ),
-                                    _Tag(
-                                      text:
-                                          '운동 ${durationLabel(routine.workSeconds)}',
-                                    ),
-                                    _Tag(
-                                      text:
-                                          '휴식 ${durationLabel(routine.restSeconds)}',
-                                    ),
-                                    if (routine.hasMetronome)
-                                      const _Tag(text: '메트로놈'),
-                                  ],
-                                ),
-                                if (routine.memo.isNotEmpty) ...<Widget>[
-                                  const SizedBox(height: 10),
-                                  Text(
-                                    routine.memo,
-                                    style: TextStyle(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Wrap(
-                            spacing: 4,
-                            runSpacing: 4,
-                            children: <Widget>[
-                              IconButton.filled(
-                                onPressed: () => onStart(routine),
-                                tooltip: '시작',
-                                icon: const Icon(Icons.play_arrow),
-                              ),
-                              IconButton(
-                                onPressed: () =>
-                                    _openEditor(context, routine: routine),
-                                tooltip: '수정',
-                                icon: const Icon(Icons.edit_outlined),
-                              ),
-                              IconButton(
-                                onPressed: () =>
-                                    store.upsertRoutine(routine.duplicate()),
-                                tooltip: '복제',
-                                icon: const Icon(Icons.copy_outlined),
-                              ),
-                              IconButton(
-                                onPressed: () async {
-                                  final yes = await confirmDialog(
-                                    context,
-                                    title: '루틴 삭제',
-                                    message: '"${routine.name}" 루틴을 삭제하시겠습니까?',
-                                  );
-                                  if (yes) {
-                                    await store.deleteRoutine(routine.id);
-                                  }
-                                },
-                                tooltip: '삭제',
-                                icon: const Icon(Icons.delete_outline),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
+                  child: _RoutineCard(
+                    routine: routine,
+                    onStart: () => onStart(routine),
+                    onEdit: () => _openEditor(context, routine: routine),
+                    onDuplicate: () => store.upsertRoutine(routine.duplicate()),
+                    onDelete: () async {
+                      final yes = await confirmDialog(
+                        context,
+                        title: '루틴 삭제',
+                        message: '"${routine.name}" 루틴을 삭제하시겠습니까?',
+                      );
+                      if (yes) await store.deleteRoutine(routine.id);
+                    },
                   ),
                 );
               }).toList(),
             ),
+    );
+  }
+}
+
+class _RoutineCard extends StatelessWidget {
+  const _RoutineCard({
+    required this.routine,
+    required this.onStart,
+    required this.onEdit,
+    required this.onDuplicate,
+    required this.onDelete,
+  });
+
+  final WorkoutRoutine routine;
+  final VoidCallback onStart;
+  final VoidCallback onEdit;
+  final VoidCallback onDuplicate;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final mutedColor = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              routine.name,
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '총 ${durationLabel(routine.totalSeconds)} · ${routine.expandedItems.length}단계',
+              style: TextStyle(color: mutedColor),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                _Tag(text: '운동 ${durationLabel(routine.workSeconds)}'),
+                _Tag(text: '휴식 ${durationLabel(routine.restSeconds)}'),
+                if (routine.hasMetronome) const _Tag(text: '메트로놈'),
+              ],
+            ),
+            if (routine.memo.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 14),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Icon(Icons.notes, size: 18, color: mutedColor),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      routine.memo,
+                      style: TextStyle(color: mutedColor),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 16),
+            Divider(color: Theme.of(context).colorScheme.outlineVariant),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                FilledButton.icon(
+                  onPressed: onStart,
+                  icon: const Icon(Icons.play_arrow),
+                  label: const Text('운동 시작'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: onEdit,
+                  icon: const Icon(Icons.edit_outlined),
+                  label: const Text('수정'),
+                ),
+                PopupMenuButton<String>(
+                  tooltip: '더보기',
+                  icon: const Icon(Icons.more_horiz),
+                  onSelected: (value) {
+                    if (value == 'duplicate') {
+                      onDuplicate();
+                    } else if (value == 'delete') {
+                      onDelete();
+                    }
+                  },
+                  itemBuilder: (_) => const <PopupMenuEntry<String>>[
+                    PopupMenuItem(
+                      value: 'duplicate',
+                      child: ListTile(
+                        leading: Icon(Icons.copy_outlined),
+                        title: Text('복제'),
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: ListTile(
+                        leading: Icon(Icons.delete_outline),
+                        title: Text('삭제'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -673,6 +749,9 @@ class BlocksPage extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
+          final columns = constraints.maxWidth >= 980
+              ? 3
+              : (constraints.maxWidth >= 650 ? 2 : 1);
           final cards = store.blocks.map((block) {
             return Card(
               child: Padding(
@@ -732,7 +811,7 @@ class BlocksPage extends StatelessWidget {
                           ],
                         ),
                       ),
-                    const Spacer(),
+                    if (columns > 1) const Spacer(),
                     const SizedBox(height: 12),
                     FilledButton.tonalIcon(
                       onPressed: () async {
@@ -764,14 +843,21 @@ class BlocksPage extends StatelessWidget {
             );
           }).toList();
           if (cards.isEmpty) return const _EmptyState(text: '저장된 운동 블록이 없습니다.');
-          final columns = constraints.maxWidth >= 980
-              ? 3
-              : (constraints.maxWidth >= 650 ? 2 : 1);
+          if (columns == 1) {
+            return Column(
+              children: <Widget>[
+                for (var index = 0; index < cards.length; index++) ...<Widget>[
+                  cards[index],
+                  if (index < cards.length - 1) const SizedBox(height: 12),
+                ],
+              ],
+            );
+          }
           return GridView.count(
             crossAxisCount: columns,
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,
-            childAspectRatio: columns == 1 ? 1.7 : 1.15,
+            childAspectRatio: 1.15,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             children: cards,
