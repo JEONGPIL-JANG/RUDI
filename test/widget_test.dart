@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rudi/app.dart';
 import 'package:rudi/app_store.dart';
+import 'package:rudi/design_system.dart';
 import 'package:rudi/models.dart';
 import 'package:rudi/runtime_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -26,6 +27,10 @@ void main() {
 
     expect(find.text('운동 흐름을 끊지 않는 타이머'), findsNothing);
     expect(find.text('전신 인터벌 기본'), findsWidgets);
+    expect(find.byType(RudiBackdrop), findsOneWidget);
+    final theme = Theme.of(tester.element(find.text('RUDI').first));
+    expect(theme.colorScheme.surface, RudiColors.midnightCanvas);
+    expect(theme.cardTheme.color, RudiColors.glassSurface);
   });
 
   testWidgets('notification permission is requested once when app opens', (

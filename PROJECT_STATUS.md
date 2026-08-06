@@ -1,7 +1,8 @@
-# RUDI Project Status — v0.2.0
+# RUDI Project Status — v0.3.0
 
 ## Implemented
 - Responsive application shell with Home, Routines, Blocks, Records, Settings.
+- Midnight frosted-glass visual system with blueprint grid backdrop, cool luminous typography, glass surfaces, pill actions, and shared 1200px content bounds.
 - Routine list cards use a vertical information flow with primary actions below the details and secondary actions in an overflow menu.
 - Routine CRUD, duplication, arbitrary work/rest item order.
 - Prep/cooldown, routine memo, per-routine alert override.
@@ -17,6 +18,7 @@
 - Reusable workout blocks and block-to-routine flow.
 - Timer start, pause, resume, skip, stop, finish.
 - Previous-step navigation, configurable runtime time adjustment, first-beat metronome accent, vivid activity-aware backgrounds, elapsed/total time display, and per-round repeat boxes with per-activity separators.
+- Timer controls stay on one non-scrolling screen using height-aware spacing and scale-down behavior for Samsung display zoom and enlarged text.
 - Countdown/transition/finish audio assets.
 - Activity metronome using BPM × beats click cadence with first-beat accents, Korean TTS, optional note reading, haptic feedback, wake lock.
 - Non-blocking activity and memo speech so countdown rendering continues during TTS.
@@ -32,7 +34,7 @@
 - Local JSON persistence through SharedPreferences.
 - Clipboard JSON backup and restore.
 - Unit tests for repeat expansion, overlap validation, timer elapsed-time distribution, record generation, schema compatibility, and JSON round trip.
-- Android debug APK build, Android 11 TTS query, device auto-selection script, and optional release signing configuration.
+- Android debug APK build, Android 11 TTS query, device auto-selection script, optional release signing configuration, and an Android 16 Galaxy S26 Ultra AVD profile (1440×3120, 480dpi, 120Hz).
 
 ## Recommended next tasks
 1. Validate audio, Korean TTS, haptics, and wake lock on a physical Android device.

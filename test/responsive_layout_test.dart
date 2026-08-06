@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rudi/app.dart';
 import 'package:rudi/app_store.dart';
+import 'package:rudi/design_system.dart';
 import 'package:rudi/editors.dart';
 
 void main() {
@@ -57,12 +58,49 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        theme: ThemeData.dark(useMaterial3: true),
+        theme: buildRudiTheme(),
         home: TimerPage(store: store, routine: store.routines.first),
       ),
     );
     await tester.pump();
 
+    expect(tester.takeException(), isNull);
+    expect(find.byType(SingleChildScrollView), findsNothing);
+  });
+
+  testWidgets('Samsung display zoom keeps all timer controls reachable', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final store = AppStore();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildRudiTheme(),
+        home: TimerPage(store: store, routine: store.routines.first),
+      ),
+    );
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(
+      find.byKey(const ValueKey('timer_primary_controls')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('timer_adjustment_controls')),
+      findsOneWidget,
+    );
+    expect(find.byType(SingleChildScrollView), findsNothing);
+    expect(find.text('10초'), findsNWidgets(2));
+    final decreaseCenter = tester.getCenter(find.text('10초').first);
+    final increaseCenter = tester.getCenter(find.text('10초').last);
+    expect((decreaseCenter.dy - increaseCenter.dy).abs(), lessThan(1));
     expect(tester.takeException(), isNull);
   });
 
@@ -79,7 +117,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        theme: ThemeData.dark(useMaterial3: true),
+        theme: buildRudiTheme(),
         home: RoutineEditorPage(store: store, initial: store.routines.first),
       ),
     );

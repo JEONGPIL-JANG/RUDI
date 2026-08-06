@@ -386,7 +386,7 @@ class _RoutineEditorPageState extends State<RoutineEditorPage> {
                               child: Text(
                                 '${repeat!.count}회 반복 · 활동을 드래그해 추가·제외·정렬',
                                 style: Theme.of(context).textTheme.labelLarge
-                                    ?.copyWith(fontWeight: FontWeight.w900),
+                                    ?.copyWith(fontWeight: FontWeight.w600),
                               ),
                             ),
                             IconButton(
@@ -813,7 +813,7 @@ class ActivityEditorCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -822,7 +822,7 @@ class ActivityEditorCard extends StatelessWidget {
                 formatSeconds(item.seconds),
                 style: Theme.of(
                   context,
-                ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
               ),
               ?dragHandle,
             ],

@@ -64,6 +64,17 @@ flutter devices
 flutter run -d emulator-5554
 ```
 
+### Galaxy S26 Ultra 에뮬레이터
+
+이 개발 PC의 Android Studio Device Manager에는 실제 Galaxy S26 Ultra 화면과 출고 운영체제를 기준으로 한 `Galaxy S26 Ultra - Android 16 (1440x3120)` 가상 기기가 등록되어 있습니다.
+
+- 화면: 1440 × 3120, 480dpi, 120Hz
+- 운영체제: Android 16(API 36)
+- 실행: Android Studio의 **Tools > Device Manager**에서 해당 기기의 실행 버튼을 누릅니다.
+- 명령줄 실행: `flutter emulators --launch Galaxy_S26_Ultra_API_36`
+
+에뮬레이터의 고해상도는 실제 기기와 같은 화면 비율·논리 화면 크기를 확인하기 위한 값입니다. 사용자가 One UI의 화면 크게 보기나 글자 크기를 변경하는 상황은 `test/responsive_layout_test.dart`의 축소 논리 화면 및 확대 글자 테스트로 별도 검증합니다.
+
 Windows 데스크톱 실행:
 
 ```powershell

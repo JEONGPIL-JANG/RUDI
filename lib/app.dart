@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'app_store.dart';
 import 'cue_service.dart';
+import 'design_system.dart';
 import 'editors.dart';
 import 'models.dart';
 import 'runtime_service.dart';
@@ -20,43 +21,12 @@ class RudiApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const seed = Color(0xFF66E3A4);
-    final scheme = ColorScheme.fromSeed(
-      seedColor: seed,
-      brightness: Brightness.dark,
-      surface: const Color(0xFF171A21),
-    );
     return MaterialApp(
       title: 'RUDI',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: scheme,
-        scaffoldBackgroundColor: const Color(0xFF0F1116),
-        cardTheme: CardThemeData(
-          color: const Color(0xFF1B1F27),
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-        ),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: const Color(0xFF11141A),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFF303641)),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFF303641)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: seed, width: 1.5),
-          ),
-        ),
-      ),
+      theme: buildRudiTheme(),
+      builder: (context, child) =>
+          RudiBackdrop(child: child ?? const SizedBox.shrink()),
       home: AppShell(
         store: store,
         notificationPermissionController:
@@ -263,39 +233,52 @@ class PageFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 20, 18, 40),
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 48),
       children: <Widget>[
-        if (showHeader) ...<Widget>[
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.end,
-            runSpacing: 12,
-            spacing: 16,
-            children: <Widget>[
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    title,
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w900,
-                    ),
+        Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1200),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                if (showHeader) ...<Widget>[
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.end,
+                    runSpacing: 16,
+                    spacing: 20,
+                    children: <Widget>[
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 760),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              title,
+                              style: Theme.of(context).textTheme.headlineMedium
+                                  ?.copyWith(fontWeight: FontWeight.w500),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              subtitle,
+                              style: const TextStyle(
+                                color: RudiColors.moonMist,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      ?action,
+                    ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+                  const SizedBox(height: 24),
                 ],
-              ),
-              ?action,
-            ],
+                child,
+              ],
+            ),
           ),
-          const SizedBox(height: 18),
-        ],
-        child,
+        ),
       ],
     );
   }
@@ -343,13 +326,25 @@ class HomePage extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
                 colors: <Color>[
-                  Theme.of(context).colorScheme.primary.withValues(alpha: 0.24),
-                  Theme.of(context).colorScheme.surfaceContainer,
+                  Color(0x523F4959),
+                  Color(0x1FBAD6F7),
+                  Color(0xE605060F),
                 ],
               ),
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: RudiColors.glassEdge),
+              boxShadow: const <BoxShadow>[
+                BoxShadow(
+                  color: Color(0x2906060E),
+                  blurRadius: 32,
+                  offset: Offset(0, 18),
+                ),
+                BoxShadow(color: Color(0x1FD8ECF8), blurRadius: 8),
+              ],
             ),
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -371,7 +366,10 @@ class HomePage extends StatelessWidget {
                             ? '첫 루틴을 만들어 보세요'
                             : lastRoutine.name,
                         style: Theme.of(context).textTheme.displaySmall
-                            ?.copyWith(fontWeight: FontWeight.w900),
+                            ?.copyWith(
+                              color: RudiColors.iceHighlight,
+                              fontWeight: FontWeight.w500,
+                            ),
                       ),
                       const SizedBox(height: 10),
                       Text(
@@ -404,7 +402,6 @@ class HomePage extends StatelessWidget {
                   ),
                 );
                 final weeklySummary = Card(
-                  color: Colors.black.withValues(alpha: 0.18),
                   child: Padding(
                     padding: EdgeInsets.all(compact ? 16 : 20),
                     child: Column(
@@ -412,7 +409,7 @@ class HomePage extends StatelessWidget {
                         Text(
                           '$weeklyCompleted',
                           style: Theme.of(context).textTheme.displayMedium
-                              ?.copyWith(fontWeight: FontWeight.w900),
+                              ?.copyWith(fontWeight: FontWeight.w500),
                         ),
                         const Text('이번 주 완료 운동', textAlign: TextAlign.center),
                       ],
@@ -503,13 +500,18 @@ class _DashboardRoutines extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                   title: Text(
                     routine.name,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
                     '${durationLabel(routine.totalSeconds)} · ${routine.expandedItems.length}단계',
                   ),
-                  trailing: IconButton.filled(
+                  trailing: IconButton(
                     onPressed: () => onStart(routine),
+                    style: IconButton.styleFrom(
+                      backgroundColor: RudiColors.luminousFill,
+                      foregroundColor: RudiColors.frostGlow,
+                      side: const BorderSide(color: RudiColors.glassEdge),
+                    ),
                     icon: const Icon(Icons.play_arrow),
                   ),
                 );
@@ -543,7 +545,7 @@ class _DashboardRecords extends StatelessWidget {
                   ),
                   title: Text(
                     record.routineName,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
                     '${dateTimeLabel(record.startedAt)} · ${durationLabel(record.actualTotalSeconds)}',
@@ -629,7 +631,7 @@ class _RoutineCard extends StatelessWidget {
     final mutedColor = Theme.of(context).colorScheme.onSurfaceVariant;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -637,7 +639,7 @@ class _RoutineCard extends StatelessWidget {
               routine.name,
               style: Theme.of(
                 context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 4),
             Text(
@@ -765,7 +767,7 @@ class BlocksPage extends StatelessWidget {
                           child: Text(
                             block.name,
                             style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.w900),
+                                ?.copyWith(fontWeight: FontWeight.w600),
                           ),
                         ),
                         PopupMenuButton<String>(
@@ -927,7 +929,7 @@ class _RecordsPageState extends State<RecordsPage> {
                   '${day.year}년 ${day.month}월 ${day.day}일 기록',
                   style: Theme.of(
                     sheetContext,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 12),
                 Flexible(
@@ -943,7 +945,7 @@ class _RecordsPageState extends State<RecordsPage> {
                           ),
                           title: Text(
                             record.routineName,
-                            style: const TextStyle(fontWeight: FontWeight.w800),
+                            style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
                           subtitle: Text(
                             '${dateTimeLabel(record.startedAt)} · 실제 ${durationLabel(record.actualTotalSeconds)}',
@@ -1731,218 +1733,335 @@ class _TimerPageState extends State<TimerPage> {
           ),
         ),
         body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 880),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                child: Card(
-                  color: Color.alphaBlend(
-                    vividActivityColor.withValues(alpha: 0.34),
-                    const Color(0xFF1B1F27),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      children: <Widget>[
-                        _ActivityProgress(engine: engine),
-                        const Spacer(),
-                        Text(
-                          engine.finished ? '완료' : (step?.typeName ?? '준비'),
-                          style: Theme.of(context).textTheme.labelLarge
-                              ?.copyWith(
-                                letterSpacing: 2,
-                                color: Theme.of(context).colorScheme.primary,
+          child: LayoutBuilder(
+            builder: (context, viewport) {
+              final compactHeight = viewport.maxHeight < 760;
+              final verticalPadding = compactHeight ? 8.0 : 12.0;
+              return Padding(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  verticalPadding,
+                  16,
+                  verticalPadding,
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 880),
+                    child: SizedBox(
+                      height: viewport.maxHeight - (verticalPadding * 2),
+                      child: Card(
+                        color: Color.alphaBlend(
+                          vividActivityColor.withValues(alpha: 0.34),
+                          const Color(0xFF1B1F27),
+                        ),
+                        child: Padding(
+                          padding: EdgeInsets.all(compactHeight ? 12 : 20),
+                          child: LayoutBuilder(
+                            builder: (context, panel) => FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.center,
+                              child: SizedBox(
+                                width: panel.maxWidth,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    _ActivityProgress(engine: engine),
+                                    SizedBox(height: compactHeight ? 14 : 28),
+                                    Text(
+                                      engine.finished
+                                          ? '완료'
+                                          : (step?.typeName ?? '준비'),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelLarge
+                                          ?.copyWith(
+                                            letterSpacing: 2,
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.primary,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      engine.finished
+                                          ? '완료'
+                                          : (step?.name ?? '준비'),
+                                      textAlign: TextAlign.center,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .displaySmall
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 20),
+                                    FittedBox(
+                                      child: Text(
+                                        clockLabel(engine.remaining.ceil()),
+                                        style: const TextStyle(
+                                          fontSize: 124,
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: -8,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 18),
+                                    Container(
+                                      width: double.infinity,
+                                      padding: const EdgeInsets.all(14),
+                                      decoration: BoxDecoration(
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.surfaceContainerLow,
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                      child: Text(
+                                        engine.finished
+                                            ? '수고했습니다. 운동 기록이 저장되었습니다.'
+                                            : (step?.note.isEmpty ?? true
+                                                  ? '등록된 메모가 없습니다.'
+                                                  : step!.note),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      engine.finished
+                                          ? '운동 완료'
+                                          : engine.next == null
+                                          ? '마지막 활동'
+                                          : '다음: ${engine.next!.name} · ${durationLabel(engine.next!.seconds)}',
+                                      style: TextStyle(
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 18),
+                                    if (step?.metronomeEnabled ?? false)
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: <Widget>[
+                                          Text(
+                                            '${step!.bpm} BPM · ${step.beats}박',
+                                          ),
+                                          const SizedBox(width: 12),
+                                          for (
+                                            var index = 0;
+                                            index < step.beats;
+                                            index += 1
+                                          )
+                                            AnimatedContainer(
+                                              duration: const Duration(
+                                                milliseconds: 80,
+                                              ),
+                                              margin:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 3,
+                                                  ),
+                                              width: engine.beatIndex == index
+                                                  ? 13
+                                                  : 9,
+                                              height: engine.beatIndex == index
+                                                  ? 13
+                                                  : 9,
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                color: engine.beatIndex == index
+                                                    ? Theme.of(
+                                                        context,
+                                                      ).colorScheme.tertiary
+                                                    : Colors.white24,
+                                              ),
+                                            ),
+                                        ],
+                                      )
+                                    else
+                                      const Text(
+                                        '메트로놈 꺼짐',
+                                        style: TextStyle(color: Colors.white54),
+                                      ),
+                                    SizedBox(height: compactHeight ? 14 : 28),
+                                    Row(
+                                      key: const ValueKey(
+                                        'timer_primary_controls',
+                                      ),
+                                      children: <Widget>[
+                                        Expanded(
+                                          child: OutlinedButton.icon(
+                                            style: OutlinedButton.styleFrom(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 4,
+                                                    vertical: 14,
+                                                  ),
+                                            ),
+                                            onPressed: engine.canGoPrevious
+                                                ? engine.previous
+                                                : null,
+                                            icon: const Icon(
+                                              Icons.skip_previous,
+                                              size: 20,
+                                            ),
+                                            label: const FittedBox(
+                                              child: Text('이전 활동'),
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: FilledButton.icon(
+                                            style: FilledButton.styleFrom(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 4,
+                                                    vertical: 14,
+                                                  ),
+                                            ),
+                                            onPressed: engine.finished
+                                                ? null
+                                                : engine.toggle,
+                                            icon: Icon(
+                                              engine.running
+                                                  ? Icons.pause
+                                                  : Icons.play_arrow,
+                                              size: 20,
+                                            ),
+                                            label: FittedBox(
+                                              child: Text(
+                                                engine.running
+                                                    ? '일시정지'
+                                                    : (engine.started
+                                                          ? '계속'
+                                                          : '시작'),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: OutlinedButton.icon(
+                                            style: OutlinedButton.styleFrom(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 4,
+                                                    vertical: 14,
+                                                  ),
+                                            ),
+                                            onPressed: engine.finished
+                                                ? null
+                                                : engine.skip,
+                                            icon: const Icon(
+                                              Icons.skip_next,
+                                              size: 20,
+                                            ),
+                                            label: const FittedBox(
+                                              child: Text('건너뛰기'),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Row(
+                                      key: const ValueKey(
+                                        'timer_adjustment_controls',
+                                      ),
+                                      children: <Widget>[
+                                        Expanded(
+                                          child: OutlinedButton.icon(
+                                            style: OutlinedButton.styleFrom(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 2,
+                                                    vertical: 12,
+                                                  ),
+                                            ),
+                                            onPressed: engine.finished
+                                                ? null
+                                                : () => engine.adjustRemaining(
+                                                    -adjustment,
+                                                  ),
+                                            icon: const Icon(
+                                              Icons.remove,
+                                              size: 19,
+                                            ),
+                                            label: FittedBox(
+                                              child: Text('$adjustment초'),
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: OutlinedButton.icon(
+                                            style: OutlinedButton.styleFrom(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 2,
+                                                    vertical: 12,
+                                                  ),
+                                            ),
+                                            onPressed: engine.finished
+                                                ? null
+                                                : () => engine.adjustRemaining(
+                                                    adjustment,
+                                                  ),
+                                            icon: const Icon(
+                                              Icons.add,
+                                              size: 19,
+                                            ),
+                                            label: FittedBox(
+                                              child: Text('$adjustment초'),
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: TextButton.icon(
+                                            style: TextButton.styleFrom(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 2,
+                                                    vertical: 12,
+                                                  ),
+                                            ),
+                                            onPressed: engine.finished
+                                                ? () => Navigator.pop(context)
+                                                : _stop,
+                                            icon: Icon(
+                                              engine.finished
+                                                  ? Icons.check
+                                                  : Icons.stop_circle_outlined,
+                                              size: 19,
+                                            ),
+                                            label: FittedBox(
+                                              child: Text(
+                                                engine.finished
+                                                    ? '기록 보기'
+                                                    : '중단',
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      '${(engine.index + 1).clamp(1, engine.steps.length)}/${engine.steps.length} 단계 · 전체 ${durationLabel(engine.plannedTotalSeconds)}',
+                                    ),
+                                  ],
+                                ),
                               ),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          engine.finished ? '완료' : (step?.name ?? '준비'),
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.displaySmall
-                              ?.copyWith(fontWeight: FontWeight.w900),
-                        ),
-                        const SizedBox(height: 20),
-                        FittedBox(
-                          child: Text(
-                            clockLabel(engine.remaining.ceil()),
-                            style: const TextStyle(
-                              fontSize: 124,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -8,
                             ),
                           ),
                         ),
-                        const SizedBox(height: 18),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.surfaceContainerLow,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Text(
-                            engine.finished
-                                ? '수고했습니다. 운동 기록이 저장되었습니다.'
-                                : (step?.note.isEmpty ?? true
-                                      ? '등록된 메모가 없습니다.'
-                                      : step!.note),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          engine.finished
-                              ? '운동 완료'
-                              : engine.next == null
-                              ? '마지막 활동'
-                              : '다음: ${engine.next!.name} · ${durationLabel(engine.next!.seconds)}',
-                          style: TextStyle(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 18),
-                        if (step?.metronomeEnabled ?? false)
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: <Widget>[
-                              Text('${step!.bpm} BPM · ${step.beats}박'),
-                              const SizedBox(width: 12),
-                              for (
-                                var index = 0;
-                                index < step.beats;
-                                index += 1
-                              )
-                                AnimatedContainer(
-                                  duration: const Duration(milliseconds: 80),
-                                  margin: const EdgeInsets.symmetric(
-                                    horizontal: 3,
-                                  ),
-                                  width: engine.beatIndex == index ? 13 : 9,
-                                  height: engine.beatIndex == index ? 13 : 9,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: engine.beatIndex == index
-                                        ? Theme.of(context).colorScheme.tertiary
-                                        : Colors.white24,
-                                  ),
-                                ),
-                            ],
-                          )
-                        else
-                          const Text(
-                            '메트로놈 꺼짐',
-                            style: TextStyle(color: Colors.white54),
-                          ),
-                        const Spacer(),
-                        Row(
-                          key: const ValueKey('timer_primary_controls'),
-                          children: <Widget>[
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                    vertical: 14,
-                                  ),
-                                ),
-                                onPressed: engine.canGoPrevious
-                                    ? engine.previous
-                                    : null,
-                                icon: const Icon(Icons.skip_previous, size: 20),
-                                label: const FittedBox(child: Text('이전 활동')),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: FilledButton.icon(
-                                style: FilledButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                    vertical: 14,
-                                  ),
-                                ),
-                                onPressed: engine.finished
-                                    ? null
-                                    : engine.toggle,
-                                icon: Icon(
-                                  engine.running
-                                      ? Icons.pause
-                                      : Icons.play_arrow,
-                                  size: 20,
-                                ),
-                                label: FittedBox(
-                                  child: Text(
-                                    engine.running
-                                        ? '일시정지'
-                                        : (engine.started ? '계속' : '시작'),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                    vertical: 14,
-                                  ),
-                                ),
-                                onPressed: engine.finished ? null : engine.skip,
-                                icon: const Icon(Icons.skip_next, size: 20),
-                                label: const FittedBox(child: Text('건너뛰기')),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Wrap(
-                          alignment: WrapAlignment.center,
-                          spacing: 10,
-                          runSpacing: 10,
-                          children: <Widget>[
-                            OutlinedButton.icon(
-                              onPressed: engine.finished
-                                  ? null
-                                  : () => engine.adjustRemaining(-adjustment),
-                              icon: const Icon(Icons.remove),
-                              label: Text('$adjustment초'),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: engine.finished
-                                  ? null
-                                  : () => engine.adjustRemaining(adjustment),
-                              icon: const Icon(Icons.add),
-                              label: Text('$adjustment초'),
-                            ),
-                            TextButton.icon(
-                              onPressed: engine.finished
-                                  ? () => Navigator.pop(context)
-                                  : _stop,
-                              icon: Icon(
-                                engine.finished
-                                    ? Icons.check
-                                    : Icons.stop_circle_outlined,
-                              ),
-                              label: Text(engine.finished ? '기록 보기' : '중단'),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          '${(engine.index + 1).clamp(1, engine.steps.length)}/${engine.steps.length} 단계 · 전체 ${durationLabel(engine.plannedTotalSeconds)}',
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ),
       ),
@@ -1961,7 +2080,7 @@ class _SectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -1971,7 +2090,7 @@ class _SectionCard extends StatelessWidget {
                   child: Text(
                     title,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -2056,7 +2175,7 @@ class _ActivityProgress extends StatelessWidget {
         const SizedBox(height: 4),
         Row(
           children: <Widget>[
-            const Text('전체 진행', style: TextStyle(fontWeight: FontWeight.w800)),
+            const Text('전체 진행', style: TextStyle(fontWeight: FontWeight.w600)),
             const Spacer(),
             Text('${(engine.progress * 100).round()}%'),
           ],
@@ -2184,8 +2303,9 @@ class _EmptyState extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
+        color: RudiColors.glassSurface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+        border: Border.all(color: RudiColors.glassEdge),
       ),
       child: Text(
         text,
@@ -2206,10 +2326,16 @@ class _Tag extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(99),
+        color: RudiColors.luminousFill,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: RudiColors.glassEdge),
       ),
-      child: Text(text, style: Theme.of(context).textTheme.labelMedium),
+      child: Text(
+        text,
+        style: Theme.of(
+          context,
+        ).textTheme.labelMedium?.copyWith(color: RudiColors.frostGlow),
+      ),
     );
   }
 }
@@ -2236,7 +2362,7 @@ class _StatCard extends StatelessWidget {
                 value,
                 maxLines: 1,
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ),
@@ -2433,7 +2559,7 @@ Future<void> showRecordDialog(
                 Text(
                   '운동 구성',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 8),
