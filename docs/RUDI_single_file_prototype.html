@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#14171d" />
+  <title>RUDI — 운동 인터벌 타이머 프로토타입</title>
+  <style>
+    :root{
+      --bg:#0f1116;
+      --panel:#171a21;
+      --panel2:#1e222b;
+      --line:#2b303b;
+      --text:#f4f6f8;
+      --muted:#9ca6b5;
+      --accent:#66e3a4;
+      --accent2:#59b9ff;
+      --warn:#ffca68;
+      --danger:#ff6f7d;
+      --work:#68e0a5;
+      --rest:#69b7ff;
+      --prep:#f2c86d;
+      --cool:#b79cff;
+      --shadow:0 14px 40px rgba(0,0,0,.28);
+      --radius:20px;
+    }
+    *{box-sizing:border-box}
+    html{background:var(--bg);color-scheme:dark}
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family:Inter, Pretendard, "Noto Sans KR", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(circle at 10% -10%, rgba(102,227,164,.16), transparent 28rem),
+        radial-gradient(circle at 95% 10%, rgba(89,185,255,.12), transparent 24rem),
+        var(--bg);
+    }
+    button,input,select,textarea{font:inherit}
+    button{cursor:pointer}
+    button:disabled{opacity:.45;cursor:not-allowed}
+    .app{max-width:1280px;margin:0 auto;padding:22px 18px 100px}
+    .topbar{
+      display:flex;align-items:center;justify-content:space-between;gap:18px;
+      position:sticky;top:0;z-index:20;padding:14px 0 16px;
+      background:linear-gradient(to bottom, rgba(15,17,22,.98) 70%, rgba(15,17,22,0));
+      backdrop-filter:blur(14px)
+    }
+    .brand{display:flex;align-items:center;gap:12px;min-width:0}
+    .brand-mark{
+      width:44px;height:44px;border-radius:14px;display:grid;place-items:center;
+      color:#0d1712;font-weight:900;letter-spacing:-1px;
+      background:linear-gradient(135deg,var(--accent),#d6ff88);
+      box-shadow:0 10px 28px rgba(102,227,164,.22)
+    }
+    .brand h1{font-size:1.08rem;margin:0;letter-spacing:.06em}
+    .brand small{display:block;color:var(--muted);font-size:.75rem;margin-top:2px}
+    .status-pill{
+      display:flex;align-items:center;gap:7px;white-space:nowrap;
+      border:1px solid var(--line);background:rgba(23,26,33,.9);
+      border-radius:999px;padding:9px 12px;color:var(--muted);font-size:.78rem
+    }
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 5px rgba(102,227,164,.12)}
+    .layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:22px}
+    .sidebar{
+      position:sticky;top:88px;height:fit-content;
+      background:rgba(23,26,33,.86);border:1px solid var(--line);border-radius:var(--radius);
+      padding:12px;box-shadow:var(--shadow);backdrop-filter:blur(16px)
+    }
+    .nav-btn{
+      width:100%;border:0;background:transparent;color:var(--muted);
+      display:flex;align-items:center;gap:11px;text-align:left;
+      padding:13px 14px;border-radius:13px;margin:3px 0;font-weight:700
+    }
+    .nav-btn:hover{background:var(--panel2);color:var(--text)}
+    .nav-btn.active{background:linear-gradient(90deg,rgba(102,227,164,.18),rgba(102,227,164,.06));color:var(--accent)}
+    .nav-icon{width:25px;text-align:center;font-size:1.1rem}
+    .sidebar-foot{border-top:1px solid var(--line);margin-top:10px;padding:13px 12px 4px;color:var(--muted);font-size:.72rem;line-height:1.5}
+    main{min-width:0}
+    .view{display:none;animation:fade .18s ease}
+    .view.active{display:block}
+    @keyframes fade{from{opacity:.3;transform:translateY(4px)}to{opacity:1;transform:none}}
+    .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:4px 0 18px}
+    .page-head h2{font-size:clamp(1.55rem,3vw,2.25rem);margin:0 0 6px;letter-spacing:-.045em}
+    .page-head p{margin:0;color:var(--muted);line-height:1.55}
+    .grid{display:grid;gap:16px}
+    .grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .card{
+      background:linear-gradient(145deg,rgba(30,34,43,.98),rgba(23,26,33,.98));
+      border:1px solid var(--line);border-radius:var(--radius);padding:18px;
+      box-shadow:var(--shadow)
+    }
+    .card h3{margin:0 0 12px;font-size:1.05rem}
+    .card p{color:var(--muted);line-height:1.55}
+    .hero{
+      min-height:230px;display:grid;grid-template-columns:1.25fr .75fr;gap:18px;
+      padding:28px;background:
+      linear-gradient(125deg,rgba(102,227,164,.18),transparent 48%),
+      linear-gradient(145deg,rgba(30,34,43,.98),rgba(23,26,33,.98))
+    }
+    .hero h2{font-size:clamp(2rem,5vw,3.7rem);line-height:1.04;margin:0 0 12px;letter-spacing:-.065em;max-width:700px}
+    .hero p{max-width:650px;margin:0 0 22px}
+    .hero-stat{
+      align-self:stretch;display:grid;place-items:center;
+      border-radius:18px;border:1px solid rgba(102,227,164,.24);
+      background:rgba(9,14,12,.36);text-align:center;padding:18px
+    }
+    .hero-stat strong{font-size:clamp(2.4rem,5vw,4.2rem);display:block;letter-spacing:-.06em}
+    .hero-stat span{color:var(--muted)}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .btn{
+      border:1px solid var(--line);background:var(--panel2);color:var(--text);
+      padding:11px 15px;border-radius:12px;font-weight:800;transition:.15s ease
+    }
+    .btn:hover{transform:translateY(-1px);border-color:#46505f}
+    .btn.primary{background:var(--accent);border-color:var(--accent);color:#0b1711}
+    .btn.secondary{background:rgba(89,185,255,.12);border-color:rgba(89,185,255,.35);color:#baddff}
+    .btn.danger{background:rgba(255,111,125,.1);border-color:rgba(255,111,125,.28);color:#ff9ca6}
+    .btn.ghost{background:transparent}
+    .btn.small{padding:8px 10px;border-radius:10px;font-size:.82rem}
+    .btn.icon{width:40px;height:40px;padding:0;display:grid;place-items:center}
+    .routine-list,.record-list,.block-list{display:grid;gap:11px}
+    .routine-row,.record-row,.block-row{
+      display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;
+      border:1px solid var(--line);background:rgba(15,17,22,.38);border-radius:15px;padding:14px
+    }
+    .routine-row:hover,.block-row:hover{border-color:#414958}
+    .row-title{font-weight:900;margin-bottom:5px;overflow-wrap:anywhere}
+    .row-meta{display:flex;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:.78rem}
+    .tag{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:999px;background:var(--panel2);border:1px solid var(--line)}
+    .tag.work{color:var(--work)} .tag.rest{color:var(--rest)} .tag.metronome{color:var(--warn)}
+    .section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+    .section-title h3{margin:0}
+    label{display:block;color:#d7dce3;font-weight:750;font-size:.82rem;margin-bottom:7px}
+    input[type="text"],input[type="number"],select,textarea{
+      width:100%;border:1px solid var(--line);border-radius:12px;
+      background:#101319;color:var(--text);padding:11px 12px;outline:none
+    }
+    input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(102,227,164,.1)}
+    textarea{min-height:82px;resize:vertical}
+    input[type="range"]{width:100%;accent-color:var(--accent)}
+    .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+    .field-grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .field{min-width:0}
+    .helper{font-size:.74rem;color:var(--muted);margin-top:6px;line-height:1.45}
+    .switch-row{
+      display:flex;align-items:center;justify-content:space-between;gap:14px;
+      padding:12px 0;border-bottom:1px solid var(--line)
+    }
+    .switch-row:last-child{border-bottom:0}
+    .switch-copy strong{display:block;font-size:.9rem;margin-bottom:3px}
+    .switch-copy small{color:var(--muted);line-height:1.4}
+    .switch{position:relative;width:48px;height:28px;flex:0 0 auto}
+    .switch input{opacity:0;width:0;height:0}
+    .slider{position:absolute;inset:0;background:#303642;border-radius:999px;transition:.2s}
+    .slider:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:white;border-radius:50%;transition:.2s}
+    .switch input:checked + .slider{background:var(--accent)}
+    .switch input:checked + .slider:before{transform:translateX(20px);background:#0c1711}
+    .sequence{display:grid;gap:9px;margin-top:12px}
+    .seq-item{
+      display:grid;grid-template-columns:34px 92px minmax(110px,1fr) 86px 1.2fr auto;gap:8px;align-items:center;
+      padding:10px;border:1px solid var(--line);border-radius:14px;background:#12151b
+    }
+    .drag{display:grid;place-items:center;color:#677180}
+    .seq-item input,.seq-item select{padding:9px 9px}
+    .seq-item[data-type="work"]{border-left:4px solid var(--work)}
+    .seq-item[data-type="rest"]{border-left:4px solid var(--rest)}
+    .seq-actions{display:flex;gap:5px}
+    .repeat-editor{
+      margin-top:14px;padding:14px;border:1px dashed #475160;border-radius:14px;background:rgba(15,17,22,.35)
+    }
+    .repeat-list{display:grid;gap:8px;margin-top:10px}
+    .repeat-chip{
+      display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;
+      padding:10px 12px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)
+    }
+    .empty{
+      border:1px dashed #3c4450;border-radius:15px;padding:30px 18px;text-align:center;color:var(--muted)
+    }
+    .timer-shell{max-width:860px;margin:0 auto}
+    .timer-card{text-align:center;padding:24px;overflow:hidden;position:relative}
+    .timer-card:before{
+      content:"";position:absolute;inset:-20% auto auto 50%;width:420px;height:420px;border-radius:50%;
+      transform:translateX(-50%);background:radial-gradient(circle,rgba(102,227,164,.13),transparent 68%);pointer-events:none
+    }
+    .overall-progress{height:9px;border-radius:999px;background:#2a3039;overflow:hidden;margin-bottom:24px}
+    .overall-progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .25s linear}
+    .timer-eyebrow{color:var(--muted);font-size:.82rem;font-weight:850;letter-spacing:.12em;text-transform:uppercase}
+    .timer-activity{font-size:clamp(2rem,7vw,4.8rem);margin:10px 0 0;letter-spacing:-.065em}
+    .timer-count{font-size:clamp(5rem,17vw,10rem);line-height:.95;margin:20px 0 18px;letter-spacing:-.09em;font-variant-numeric:tabular-nums}
+    .timer-note{
+      max-width:620px;margin:0 auto 20px;padding:13px 16px;border-radius:14px;
+      background:rgba(255,255,255,.045);border:1px solid var(--line);color:#d8dee7;min-height:50px
+    }
+    .next-info{color:var(--muted);font-size:.85rem;margin-bottom:18px}
+    .round-boxes{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin:18px 0}
+    .round-box{width:24px;height:8px;border-radius:999px;background:#333a45}
+    .round-box.done{background:var(--accent)}
+    .round-box.current{background:var(--warn);box-shadow:0 0 0 4px rgba(255,202,104,.1)}
+    .timer-controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+    .timer-controls .btn{min-width:100px}
+    .mini-meter{display:flex;align-items:center;justify-content:center;gap:7px;margin:13px 0 18px;color:var(--muted);font-size:.82rem}
+    .beat-dot{width:10px;height:10px;border-radius:50%;background:#353c48}
+    .beat-dot.active{background:var(--warn);box-shadow:0 0 0 5px rgba(255,202,104,.11)}
+    .calendar-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
+    .day{
+      min-height:76px;padding:9px;border-radius:12px;background:#12151b;border:1px solid var(--line);
+      display:flex;flex-direction:column;justify-content:space-between
+    }
+    .day strong{font-size:.78rem}
+    .day span{font-size:.68rem;color:var(--muted)}
+    .day.has-record{border-color:rgba(102,227,164,.35);background:rgba(102,227,164,.07)}
+    .record-status{font-weight:800}
+    .record-status.done{color:var(--accent)}
+    .record-status.stopped{color:var(--warn)}
+    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+    .stat{padding:15px;border-radius:15px;background:#12151b;border:1px solid var(--line)}
+    .stat strong{display:block;font-size:1.45rem;margin-bottom:5px}
+    .stat span{color:var(--muted);font-size:.78rem}
+    .notice{padding:12px 14px;border-radius:13px;background:rgba(89,185,255,.08);border:1px solid rgba(89,185,255,.2);color:#c9e8ff;line-height:1.5;font-size:.82rem}
+    .toast{
+      position:fixed;right:20px;bottom:22px;z-index:100;max-width:min(380px,calc(100vw - 40px));
+      padding:12px 15px;border-radius:13px;background:#eafaf2;color:#102019;font-weight:800;
+      box-shadow:0 14px 40px rgba(0,0,0,.35);opacity:0;transform:translateY(15px);pointer-events:none;transition:.2s
+    }
+    .toast.show{opacity:1;transform:none}
+    .modal-wrap{
+      position:fixed;inset:0;z-index:60;background:rgba(3,5,8,.76);backdrop-filter:blur(9px);
+      display:none;align-items:center;justify-content:center;padding:18px
+    }
+    .modal-wrap.open{display:flex}
+    .modal{width:min(860px,100%);max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:var(--shadow)}
+    .modal-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:16px}
+    .modal-head h3{margin:0}
+    .mobile-nav{display:none}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    .kbd{border:1px solid #3a424e;border-bottom-width:2px;padding:2px 6px;border-radius:6px;background:#20242c;color:#c8cfd8;font-size:.72rem}
+    .developer-note{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.74rem;color:#aab3c0;line-height:1.6}
+    @media(max-width:980px){
+      .layout{grid-template-columns:1fr}
+      .sidebar{display:none}
+      .hero{grid-template-columns:1fr}
+      .hero-stat{min-height:140px}
+      .grid.three{grid-template-columns:1fr 1fr}
+      .field-grid.four{grid-template-columns:1fr 1fr}
+      .mobile-nav{
+        display:grid;position:fixed;z-index:40;bottom:0;left:0;right:0;
+        grid-template-columns:repeat(5,1fr);padding:8px max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+        background:rgba(16,18,23,.95);border-top:1px solid var(--line);backdrop-filter:blur(16px)
+      }
+      .mobile-nav .nav-btn{display:grid;place-items:center;gap:2px;padding:7px 4px;font-size:.66rem;margin:0}
+      .mobile-nav .nav-icon{width:auto}
+      .app{padding-bottom:105px}
+    }
+    @media(max-width:720px){
+      .app{padding-left:12px;padding-right:12px;padding-top:10px}
+      .topbar{padding-top:8px}
+      .status-pill small{display:none}
+      .page-head{align-items:flex-start;flex-direction:column}
+      .grid.two,.grid.three{grid-template-columns:1fr}
+      .field-grid,.field-grid.four{grid-template-columns:1fr}
+      .stats{grid-template-columns:1fr 1fr}
+      .hero{padding:20px;min-height:auto}
+      .card{padding:15px;border-radius:17px}
+      .seq-item{grid-template-columns:28px 78px minmax(0,1fr) 72px}
+      .seq-item .seq-note{grid-column:2 / 5}
+      .seq-actions{grid-column:1 / 5;justify-content:flex-end}
+      .calendar-strip{gap:4px}
+      .day{min-height:62px;padding:6px}
+      .timer-card{padding:18px 12px}
+      .timer-controls .btn{min-width:82px}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">R</div>
+        <div>
+          <h1>RUDI</h1>
+          <small>Routine · Utility · Dynamic · Interval</small>
+        </div>
+      </div>
+      <div class="status-pill" id="saveStatus"><span class="dot"></span><small>브라우저에 자동 저장</small><span id="saveStatusText">저장됨</span></div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <nav aria-label="주 메뉴">
+          <button class="nav-btn active" data-view="home"><span class="nav-icon">⌂</span>홈</button>
+          <button class="nav-btn" data-view="routines"><span class="nav-icon">▤</span>루틴</button>
+          <button class="nav-btn" data-view="blocks"><span class="nav-icon">▦</span>운동 블록</button>
+          <button class="nav-btn" data-view="records"><span class="nav-icon">◫</span>기록</button>
+          <button class="nav-btn" data-view="settings"><span class="nav-icon">⚙</span>설정</button>
+        </nav>
+        <div class="sidebar-foot">
+          단일 HTML 프로토타입<br>
+          데이터 스키마 v1 · LocalStorage
+        </div>
+      </aside>
+
+      <main>
+        <section class="view active" id="view-home">
+          <div class="card hero">
+            <div>
+              <div class="timer-eyebrow">오늘의 운동</div>
+              <h2>운동 흐름을 끊지 않는 인터벌 타이머</h2>
+              <p>자유로운 운동·휴식 구성, 구간 반복, 메모 표시와 읽기, BPM·박자 기반 메트로놈을 하나의 루틴으로 관리합니다.</p>
+              <div class="actions">
+                <button class="btn primary" id="quickStartBtn">최근 루틴 시작</button>
+                <button class="btn secondary" data-go="routines">루틴 만들기</button>
+              </div>
+            </div>
+            <div class="hero-stat">
+              <div>
+                <strong id="weekWorkoutCount">0</strong>
+                <span>이번 주 완료 운동</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid two" style="margin-top:16px">
+            <div class="card">
+              <div class="section-title"><h3>내 루틴</h3><button class="btn small ghost" data-go="routines">전체 보기</button></div>
+              <div class="routine-list" id="homeRoutineList"></div>
+            </div>
+            <div class="card">
+              <div class="section-title"><h3>최근 기록</h3><button class="btn small ghost" data-go="records">기록 보기</button></div>
+              <div class="record-list" id="homeRecordList"></div>
+            </div>
+          </div>
+
+          <div class="grid three" style="margin-top:16px">
+            <div class="card">
+              <h3>자유 시퀀스</h3>
+              <p>운동-운동-휴식처럼 고정 형식 없이 활동을 원하는 순서로 구성합니다.</p>
+            </div>
+            <div class="card">
+              <h3>메모 안내</h3>
+              <p>각 운동·휴식 메모를 실행 화면에 표시하고, 선택 시 음성으로 읽습니다.</p>
+            </div>
+            <div class="card">
+              <h3>메트로놈</h3>
+              <p>운동 시작과 동시에 BPM 및 1~4박 설정에 맞춰 박자를 재생합니다.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-routines">
+          <div class="page-head">
+            <div><h2>루틴</h2><p>운동 순서, 시간, 반복 구간, 메모와 메트로놈을 함께 관리합니다.</p></div>
+            <button class="btn primary" id="newRoutineBtn">+ 새 루틴</button>
+          </div>
+          <div class="card">
+            <div class="routine-list" id="routineList"></div>
+          </div>
+        </section>
+
+        <section class="view" id="view-blocks">
+          <div class="page-head">
+            <div><h2>운동 블록</h2><p>자주 쓰는 운동 묶음을 저장하고 루틴 구성 시 재사용합니다.</p></div>
+            <button class="btn primary" id="newBlockBtn">+ 새 블록</button>
+          </div>
+          <div class="grid two">
+            <div class="card">
+              <div class="section-title"><h3>저장된 블록</h3><span class="tag" id="blockCountTag">0개</span></div>
+              <div class="block-list" id="blockList"></div>
+            </div>
+            <div class="card">
+              <h3>블록 활용 원칙</h3>
+              <p>블록을 루틴에 추가한 뒤 수정할 때는 현재 루틴에만 반영하거나 원본 블록까지 함께 갱신할 수 있도록 앱 개발 단계에서 분리합니다.</p>
+              <div class="notice">이 프로토타입에서는 블록을 복사하여 새 루틴을 만드는 기능을 제공합니다. 향후 Flutter 앱에서는 블록 참조 ID와 복사본 스냅샷을 함께 저장하는 구조가 적합합니다.</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-records">
+          <div class="page-head">
+            <div><h2>운동 기록</h2><p>완료·중단 여부, 실제 운동·휴식 시간과 날짜별 메모를 확인합니다.</p></div>
+            <button class="btn ghost" id="clearRecordsBtn">기록 초기화</button>
+          </div>
+          <div class="stats" style="margin-bottom:16px">
+            <div class="stat"><strong id="statCompleted">0</strong><span>완료 횟수</span></div>
+            <div class="stat"><strong id="statMinutes">0분</strong><span>누적 실제 시간</span></div>
+            <div class="stat"><strong id="statWork">0분</strong><span>누적 운동 시간</span></div>
+            <div class="stat"><strong id="statRest">0분</strong><span>누적 휴식 시간</span></div>
+          </div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="section-title"><h3>최근 7일</h3><span class="tag">시작일 기준</span></div>
+            <div class="calendar-strip" id="calendarStrip"></div>
+          </div>
+          <div class="card">
+            <div class="section-title"><h3>전체 기록</h3><button class="btn small ghost" id="exportRecordsBtn">기록 내보내기</button></div>
+            <div class="record-list" id="recordList"></div>
+          </div>
+        </section>
+
+        <section class="view" id="view-settings">
+          <div class="page-head">
+            <div><h2>설정</h2><p>알림 방식, 음량, 화면 유지와 데이터 백업을 관리합니다.</p></div>
+          </div>
+          <div class="grid two">
+            <div class="card">
+              <h3>알림 및 음성</h3>
+              <div class="field" style="margin-bottom:14px">
+                <label for="alertMode">기본 알림 조합</label>
+                <select id="alertMode">
+                  <option value="none">사용 안 함</option>
+                  <option value="beep">3초 전 알림 + 전환음</option>
+                  <option value="beepVoice">3초 전 알림 + 전환음 + 활동명 읽기</option>
+                  <option value="voice">활동명만 읽기</option>
+                </select>
+              </div>
+              <div class="field" style="margin-bottom:14px">
+                <label for="soundVolume">알림·메트로놈 음량 <span id="soundVolumeText"></span></label>
+                <input id="soundVolume" type="range" min="0" max="1" step="0.05">
+                <div class="actions"><button class="btn small" id="previewSoundBtn">알림 미리듣기</button><button class="btn small" id="previewMetroBtn">메트로놈 미리듣기</button></div>
+              </div>
+              <div class="field">
+                <label for="voiceVolume">음성 음량 <span id="voiceVolumeText"></span></label>
+                <input id="voiceVolume" type="range" min="0" max="1" step="0.05">
+                <div class="actions"><button class="btn small" id="previewVoiceBtn">음성 미리듣기</button></div>
+              </div>
+            </div>
+            <div class="card">
+              <h3>실행 환경</h3>
+              <div class="switch-row">
+                <div class="switch-copy"><strong>화면 꺼짐 방지</strong><small>브라우저가 Wake Lock을 지원하는 경우 타이머 실행 중 화면을 유지합니다.</small></div>
+                <label class="switch"><input type="checkbox" id="wakeLockSetting"><span class="slider"></span></label>
+              </div>
+              <div class="switch-row">
+                <div class="switch-copy"><strong>메모 자동 읽기</strong><small>활동 시작 시 해당 활동의 메모를 음성으로 읽습니다.</small></div>
+                <label class="switch"><input type="checkbox" id="readMemoSetting"><span class="slider"></span></label>
+              </div>
+              <div class="switch-row">
+                <div class="switch-copy"><strong>진동 사용</strong><small>지원 기기에서 활동 전환 시 짧게 진동합니다.</small></div>
+                <label class="switch"><input type="checkbox" id="vibrateSetting"><span class="slider"></span></label>
+              </div>
+            </div>
+            <div class="card">
+              <h3>데이터 관리</h3>
+              <p>루틴, 블록, 기록과 설정을 JSON 파일로 백업하거나 복원합니다.</p>
+              <div class="actions">
+                <button class="btn secondary" id="exportAllBtn">전체 데이터 내보내기</button>
+                <label class="btn" for="importAllInput">데이터 가져오기</label>
+                <input class="sr-only" type="file" id="importAllInput" accept=".json,application/json">
+                <button class="btn danger" id="resetAllBtn">샘플 데이터로 초기화</button>
+              </div>
+            </div>
+            <div class="card">
+              <h3>앱 개발 연계 메모</h3>
+              <div class="developer-note">
+                · 현재 저장 구조: routines / blocks / records / settings<br>
+                · 루틴 항목: type, name, seconds, note, metronome<br>
+                · 반복 구간: startIndex, endIndex, count<br>
+                · 기록: 루틴 버전 스냅샷과 실제 경과 시간 저장<br>
+                · Flutter 전환 시 상태관리·영속화 계층을 UI와 분리 권장
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-timer">
+          <div class="page-head">
+            <div><h2 id="timerRoutineTitle">타이머</h2><p id="timerSummary">운동 준비 중</p></div>
+            <button class="btn ghost" id="exitTimerBtn">나가기</button>
+          </div>
+          <div class="timer-shell">
+            <div class="card timer-card">
+              <div class="overall-progress"><span id="overallProgressBar"></span></div>
+              <div class="timer-eyebrow" id="timerPhaseLabel">READY</div>
+              <h3 class="timer-activity" id="timerActivity">준비</h3>
+              <div class="timer-count" id="timerCount">00:00</div>
+              <div class="timer-note" id="timerNote">시작 버튼을 누르면 운동이 시작됩니다.</div>
+              <div class="next-info" id="timerNext">다음 활동 없음</div>
+              <div class="round-boxes" id="timerRoundBoxes"></div>
+              <div class="mini-meter" id="beatMeter"></div>
+              <div class="timer-controls">
+                <button class="btn primary" id="timerPlayBtn">시작</button>
+                <button class="btn" id="timerSkipBtn">건너뛰기</button>
+                <button class="btn danger" id="timerStopBtn">중단</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <nav class="mobile-nav" aria-label="모바일 주 메뉴">
+    <button class="nav-btn active" data-view="home"><span class="nav-icon">⌂</span>홈</button>
+    <button class="nav-btn" data-view="routines"><span class="nav-icon">▤</span>루틴</button>
+    <button class="nav-btn" data-view="blocks"><span class="nav-icon">▦</span>블록</button>
+    <button class="nav-btn" data-view="records"><span class="nav-icon">◫</span>기록</button>
+    <button class="nav-btn" data-view="settings"><span class="nav-icon">⚙</span>설정</button>
+  </nav>
+
+  <div class="modal-wrap" id="routineModal">
+    <div class="modal">
+      <div class="modal-head"><h3 id="routineModalTitle">새 루틴</h3><button class="btn icon ghost" data-close="routineModal" aria-label="닫기">✕</button></div>
+      <form id="routineForm">
+        <input type="hidden" id="routineId">
+        <div class="field-grid four">
+          <div class="field" style="grid-column:span 2">
+            <label for="routineName">루틴명</label>
+            <input id="routineName" type="text" required maxlength="50" placeholder="예: 전신 인터벌 20분">
+          </div>
+          <div class="field">
+            <label for="routinePrep">전체 준비 시간(초)</label>
+            <input id="routinePrep" type="number" min="0" max="600" value="10">
+          </div>
+          <div class="field">
+            <label for="routineCooldown">전체 정리 시간(초)</label>
+            <input id="routineCooldown" type="number" min="0" max="600" value="30">
+          </div>
+        </div>
+
+        <div class="field-grid" style="margin-top:13px">
+          <div class="field">
+            <label for="routineAlertMode">이 루틴의 알림 조합</label>
+            <select id="routineAlertMode">
+              <option value="default">기본 설정 사용</option>
+              <option value="none">사용 안 함</option>
+              <option value="beep">3초 전 알림 + 전환음</option>
+              <option value="beepVoice">3초 전 알림 + 전환음 + 활동명 읽기</option>
+              <option value="voice">활동명만 읽기</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="routineMemo">루틴 메모</label>
+            <input id="routineMemo" type="text" maxlength="100" placeholder="전체 운동 시 유의사항">
+          </div>
+        </div>
+
+        <div class="section-title" style="margin-top:20px">
+          <h3>운동 구성</h3>
+          <div class="actions">
+            <button type="button" class="btn small" id="addWorkItemBtn">+ 운동</button>
+            <button type="button" class="btn small" id="addRestItemBtn">+ 휴식</button>
+          </div>
+        </div>
+        <div class="sequence" id="sequenceEditor"></div>
+
+        <div class="repeat-editor">
+          <div class="section-title">
+            <div>
+              <h3>구간 반복</h3>
+              <div class="helper">중첩되거나 서로 겹치는 반복 구간은 저장할 수 없습니다.</div>
+            </div>
+            <button type="button" class="btn small" id="addRepeatBtn">+ 반복 추가</button>
+          </div>
+          <div class="repeat-list" id="repeatList"></div>
+        </div>
+
+        <div class="actions" style="justify-content:flex-end;margin-top:20px">
+          <button type="button" class="btn ghost" data-close="routineModal">취소</button>
+          <button type="submit" class="btn primary">루틴 저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-wrap" id="repeatModal">
+    <div class="modal" style="width:min(520px,100%)">
+      <div class="modal-head"><h3>반복 구간 추가</h3><button class="btn icon ghost" data-close="repeatModal">✕</button></div>
+      <form id="repeatForm">
+        <div class="field-grid">
+          <div class="field"><label for="repeatStart">시작 활동</label><select id="repeatStart"></select></div>
+          <div class="field"><label for="repeatEnd">종료 활동</label><select id="repeatEnd"></select></div>
+        </div>
+        <div class="field" style="margin-top:13px">
+          <label for="repeatCount">반복 횟수</label>
+          <input id="repeatCount" type="number" min="2" max="50" value="3">
+        </div>
+        <div class="actions" style="justify-content:flex-end;margin-top:18px">
+          <button type="button" class="btn ghost" data-close="repeatModal">취소</button>
+          <button type="submit" class="btn primary">추가</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-wrap" id="blockModal">
+    <div class="modal" style="width:min(700px,100%)">
+      <div class="modal-head"><h3 id="blockModalTitle">새 운동 블록</h3><button class="btn icon ghost" data-close="blockModal">✕</button></div>
+      <form id="blockForm">
+        <input type="hidden" id="blockId">
+        <div class="field"><label for="blockName">블록명</label><input id="blockName" type="text" required maxlength="50" placeholder="예: 버피 3세트"></div>
+        <div class="sequence" id="blockSequenceEditor" style="margin-top:14px"></div>
+        <div class="actions" style="margin-top:12px">
+          <button type="button" class="btn small" id="blockAddWorkBtn">+ 운동</button>
+          <button type="button" class="btn small" id="blockAddRestBtn">+ 휴식</button>
+        </div>
+        <div class="actions" style="justify-content:flex-end;margin-top:18px">
+          <button type="button" class="btn ghost" data-close="blockModal">취소</button>
+          <button type="submit" class="btn primary">블록 저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-wrap" id="recordModal">
+    <div class="modal" style="width:min(650px,100%)">
+      <div class="modal-head"><h3>운동 기록 상세</h3><button class="btn icon ghost" data-close="recordModal">✕</button></div>
+      <div id="recordDetail"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (() => {
+    "use strict";
+
+    const STORAGE_KEY = "rudi_single_file_v1";
+    const schemaVersion = 1;
+    const $ = (s, p=document) => p.querySelector(s);
+    const $$ = (s, p=document) => [...p.querySelectorAll(s)];
+    const clone = obj => JSON.parse(JSON.stringify(obj));
+    const uid = (prefix="id") => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,7)}`;
+    const clamp = (n,min,max) => Math.min(max,Math.max(min,n));
+    const fmt = sec => {
+      sec = Math.max(0, Math.ceil(Number(sec)||0));
+      return `${String(Math.floor(sec/60)).padStart(2,"0")}:${String(sec%60).padStart(2,"0")}`;
+    };
+    const fmtLong = sec => {
+      sec = Math.max(0, Math.round(Number(sec)||0));
+      if(sec < 60) return `${sec}초`;
+      const m = Math.floor(sec/60), s = sec%60;
+      return s ? `${m}분 ${s}초` : `${m}분`;
+    };
+    const dateKey = d => {
+      const x = new Date(d);
+      const y=x.getFullYear(), m=String(x.getMonth()+1).padStart(2,"0"), day=String(x.getDate()).padStart(2,"0");
+      return `${y}-${m}-${day}`;
+    };
+    const escapeHtml = str => String(str ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
+    const download = (filename, text, type="application/json") => {
+      const blob = new Blob([text], {type});
+      const url = URL.createObjectURL(blob);
+      const a = Object.assign(document.createElement("a"), {href:url, download:filename});
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    };
+
+    const defaultState = () => ({
+      schemaVersion,
+      routines: [
+        {
+          id:"routine_sample_full",
+          name:"전신 인터벌 기본",
+          prep:10,
+          cooldown:30,
+          memo:"동작 정확도를 우선하고 무리하면 즉시 강도를 낮춥니다.",
+          alertMode:"default",
+          items:[
+            {id:uid("item"),type:"work",name:"버피",seconds:30,note:"3~5초에 1개, 총 8~10회 목표",metronome:{enabled:true,bpm:60,beats:4}},
+            {id:uid("item"),type:"work",name:"마운틴 클라이머",seconds:30,note:"허리가 들리지 않게 복부에 힘주기",metronome:{enabled:true,bpm:120,beats:4}},
+            {id:uid("item"),type:"rest",name:"걷기 휴식",seconds:30,note:"제자리에서 천천히 걸으며 호흡 정리",metronome:{enabled:false,bpm:60,beats:4}}
+          ],
+          repeats:[{id:uid("repeat"),startIndex:0,endIndex:2,count:3}],
+          createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()
+        },
+        {
+          id:"routine_sample_tabata",
+          name:"타바타 4분",
+          prep:10,
+          cooldown:20,
+          memo:"20초 고강도, 10초 휴식을 8회 반복합니다.",
+          alertMode:"beep",
+          items:[
+            {id:uid("item"),type:"work",name:"스쿼트",seconds:20,note:"무릎 방향과 발끝 방향 맞추기",metronome:{enabled:true,bpm:80,beats:2}},
+            {id:uid("item"),type:"rest",name:"휴식",seconds:10,note:"다음 세트 준비",metronome:{enabled:false,bpm:60,beats:4}}
+          ],
+          repeats:[{id:uid("repeat"),startIndex:0,endIndex:1,count:8}],
+          createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()
+        }
+      ],
+      blocks:[
+        {
+          id:"block_sample",
+          name:"버피 + 회복",
+          items:[
+            {id:uid("item"),type:"work",name:"버피",seconds:30,note:"8~10회",metronome:{enabled:true,bpm:60,beats:4}},
+            {id:uid("item"),type:"rest",name:"걷기",seconds:30,note:"호흡 정리",metronome:{enabled:false,bpm:60,beats:4}}
+          ],
+          updatedAt:new Date().toISOString()
+        }
+      ],
+      records:[],
+      settings:{
+        alertMode:"beepVoice",
+        soundVolume:.65,
+        voiceVolume:.85,
+        wakeLock:true,
+        readMemo:false,
+        vibrate:true,
+        lastRoutineId:"routine_sample_full"
+      }
+    });
+
+    let state = loadState();
+    let routineDraft = null;
+    let blockDraft = null;
+    let timer = createTimerState();
+    let audioCtx = null;
+    let wakeLock = null;
+    let toastTimer = null;
+
+    function loadState(){
+      try{
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if(!parsed || parsed.schemaVersion !== schemaVersion) return defaultState();
+        const base = defaultState();
+        return {
+          ...base,
+          ...parsed,
+          routines:Array.isArray(parsed.routines)?parsed.routines:base.routines,
+          blocks:Array.isArray(parsed.blocks)?parsed.blocks:base.blocks,
+          records:Array.isArray(parsed.records)?parsed.records:[],
+          settings:{...base.settings,...(parsed.settings||{})}
+        };
+      }catch(e){
+        console.warn("저장 데이터를 불러오지 못했습니다.", e);
+        return defaultState();
+      }
+    }
+
+    function saveState(message="저장됨"){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      $("#saveStatusText").textContent = message;
+      setTimeout(()=>$("#saveStatusText").textContent="저장됨",900);
+    }
+
+    function toast(msg){
+      const el=$("#toast");
+      el.textContent=msg; el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer=setTimeout(()=>el.classList.remove("show"),2200);
+    }
+
+    function openModal(id){$("#"+id).classList.add("open")}
+    function closeModal(id){$("#"+id).classList.remove("open")}
+
+    function navigate(view){
+      $$(".view").forEach(v=>v.classList.toggle("active",v.id===`view-${view}`));
+      $$(".nav-btn[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
+      window.scrollTo({top:0,behavior:"smooth"});
+      if(view==="home") renderHome();
+      if(view==="routines") renderRoutines();
+      if(view==="blocks") renderBlocks();
+      if(view==="records") renderRecords();
+      if(view==="settings") renderSettings();
+    }
+
+    function routineExpandedItems(routine){
+      const source = routine.items || [];
+      const repeats = [...(routine.repeats||[])].sort((a,b)=>a.startIndex-b.startIndex);
+      const out=[];
+      for(let i=0;i<source.length;i++){
+        const rep = repeats.find(r=>r.startIndex===i);
+        if(rep){
+          const segment=source.slice(rep.startIndex,rep.endIndex+1);
+          for(let n=0;n<rep.count;n++) segment.forEach(item=>out.push({...clone(item),sourceIndex:source.indexOf(item),repeatId:rep.id,repeatRound:n+1,repeatCount:rep.count}));
+          i=rep.endIndex;
+        }else{
+          out.push({...clone(source[i]),sourceIndex:i});
+        }
+      }
+      return out;
+    }
+
+    function routineTotals(r){
+      const items=routineExpandedItems(r);
+      const work=items.filter(x=>x.type==="work").reduce((a,b)=>a+Number(b.seconds||0),0);
+      const rest=items.filter(x=>x.type==="rest").reduce((a,b)=>a+Number(b.seconds||0),0);
+      return {work,rest,total:work+rest+Number(r.prep||0)+Number(r.cooldown||0),steps:items.length};
+    }
+
+    function renderHome(){
+      const routines=state.routines.slice(0,3);
+      $("#homeRoutineList").innerHTML = routines.length ? routines.map(r=>routineRowHtml(r,true)).join("") : `<div class="empty">저장된 루틴이 없습니다.</div>`;
+      const records=state.records.slice().sort((a,b)=>new Date(b.startedAt)-new Date(a.startedAt)).slice(0,3);
+      $("#homeRecordList").innerHTML = records.length ? records.map(recordRowHtml).join("") : `<div class="empty">아직 운동 기록이 없습니다.</div>`;
+      const now=new Date(), monday=new Date(now);
+      monday.setDate(now.getDate()-((now.getDay()+6)%7)); monday.setHours(0,0,0,0);
+      $("#weekWorkoutCount").textContent=state.records.filter(r=>r.status==="completed" && new Date(r.startedAt)>=monday).length;
+      bindDynamicActions();
+    }
+
+    function routineRowHtml(r, compact=false){
+      const t=routineTotals(r);
+      const metro=(r.items||[]).some(i=>i.metronome?.enabled);
+      return `<div class="routine-row">
+        <div>
+          <div class="row-title">${escapeHtml(r.name)}</div>
+          <div class="row-meta">
+            <span class="tag">${fmtLong(t.total)}</span>
+            <span class="tag work">운동 ${fmtLong(t.work)}</span>
+            <span class="tag rest">휴식 ${fmtLong(t.rest)}</span>
+            ${metro?`<span class="tag metronome">메트로놈</span>`:""}
+          </div>
+        </div>
+        <div class="actions">
+          ${compact?`<button class="btn small primary" data-start-routine="${r.id}">시작</button>`:
+          `<button class="btn small primary" data-start-routine="${r.id}">시작</button>
+           <button class="btn small" data-edit-routine="${r.id}">수정</button>
+           <button class="btn small ghost" data-duplicate-routine="${r.id}">복제</button>
+           <button class="btn small danger" data-delete-routine="${r.id}">삭제</button>`}
+        </div>
+      </div>`;
+    }
+
+    function renderRoutines(){
+      $("#routineList").innerHTML=state.routines.length ? state.routines.map(r=>routineRowHtml(r,false)).join("") : `<div class="empty">새 루틴을 만들어 운동을 시작해 보세요.</div>`;
+      bindDynamicActions();
+    }
+
+    function renderBlocks(){
+      $("#blockCountTag").textContent=`${state.blocks.length}개`;
+      $("#blockList").innerHTML=state.blocks.length ? state.blocks.map(b=>{
+        const total=(b.items||[]).reduce((a,i)=>a+Number(i.seconds||0),0);
+        return `<div class="block-row">
+          <div><div class="row-title">${escapeHtml(b.name)}</div><div class="row-meta"><span class="tag">${b.items.length}개 활동</span><span class="tag">${fmtLong(total)}</span></div></div>
+          <div class="actions">
+            <button class="btn small primary" data-block-to-routine="${b.id}">루틴으로 만들기</button>
+            <button class="btn small" data-edit-block="${b.id}">수정</button>
+            <button class="btn small danger" data-delete-block="${b.id}">삭제</button>
+          </div>
+        </div>`;
+      }).join("") : `<div class="empty">저장된 운동 블록이 없습니다.</div>`;
+      bindDynamicActions();
+    }
+
+    function recordRowHtml(r){
+      const date=new Date(r.startedAt);
+      const time=`${String(date.getHours()).padStart(2,"0")}:${String(date.getMinutes()).padStart(2,"0")}`;
+      const end=r.endedAt?new Date(r.endedAt):null;
+      const endTime=end?`${String(end.getHours()).padStart(2,"0")}:${String(end.getMinutes()).padStart(2,"0")}`:"-";
+      return `<div class="record-row">
+        <div>
+          <div class="row-title">${escapeHtml(r.routineName)} <span class="record-status ${r.status==="completed"?"done":"stopped"}">${r.status==="completed"?"완료":"중단"}</span></div>
+          <div class="row-meta"><span class="tag">${dateKey(date)}</span><span class="tag">${time}–${endTime}</span><span class="tag">실제 ${fmtLong(r.actualTotal||0)}</span></div>
+        </div>
+        <div class="actions"><button class="btn small" data-record-detail="${r.id}">상세</button>${r.snapshot?`<button class="btn small ghost" data-record-rerun="${r.id}">다시 추가</button>`:""}<button class="btn small danger" data-record-delete="${r.id}">삭제</button></div>
+      </div>`;
+    }
+
+    function renderRecords(){
+      const completed=state.records.filter(r=>r.status==="completed");
+      const total=state.records.reduce((a,r)=>a+Number(r.actualTotal||0),0);
+      const work=state.records.reduce((a,r)=>a+Number(r.actualWork||0),0);
+      const rest=state.records.reduce((a,r)=>a+Number(r.actualRest||0),0);
+      $("#statCompleted").textContent=completed.length;
+      $("#statMinutes").textContent=`${Math.round(total/60)}분`;
+      $("#statWork").textContent=`${Math.round(work/60)}분`;
+      $("#statRest").textContent=`${Math.round(rest/60)}분`;
+
+      const days=[];
+      const today=new Date(); today.setHours(0,0,0,0);
+      for(let i=6;i>=0;i--){
+        const d=new Date(today); d.setDate(today.getDate()-i);
+        const dayRecords=state.records.filter(r=>dateKey(r.startedAt)===dateKey(d));
+        days.push(`<div class="day ${dayRecords.length?"has-record":""}"><strong>${["일","월","화","수","목","금","토"][d.getDay()]} ${d.getDate()}</strong><span>${dayRecords.length?`${dayRecords.length}회 · ${Math.round(dayRecords.reduce((a,r)=>a+(r.actualTotal||0),0)/60)}분`:"기록 없음"}</span></div>`);
+      }
+      $("#calendarStrip").innerHTML=days.join("");
+      const sorted=state.records.slice().sort((a,b)=>new Date(b.startedAt)-new Date(a.startedAt));
+      $("#recordList").innerHTML=sorted.length?sorted.map(recordRowHtml).join(""):`<div class="empty">타이머를 실행하면 기록이 자동으로 저장됩니다.</div>`;
+      bindDynamicActions();
+    }
+
+    function renderSettings(){
+      const s=state.settings;
+      $("#alertMode").value=s.alertMode;
+      $("#soundVolume").value=s.soundVolume;
+      $("#voiceVolume").value=s.voiceVolume;
+      $("#soundVolumeText").textContent=`${Math.round(s.soundVolume*100)}%`;
+      $("#voiceVolumeText").textContent=`${Math.round(s.voiceVolume*100)}%`;
+      $("#wakeLockSetting").checked=!!s.wakeLock;
+      $("#readMemoSetting").checked=!!s.readMemo;
+      $("#vibrateSetting").checked=!!s.vibrate;
+    }
+
+    function bindDynamicActions(){
+      $$("[data-start-routine]").forEach(b=>b.onclick=()=>startRoutineById(b.dataset.startRoutine));
+      $$("[data-edit-routine]").forEach(b=>b.onclick=()=>openRoutineEditor(b.dataset.editRoutine));
+      $$("[data-duplicate-routine]").forEach(b=>b.onclick=()=>duplicateRoutine(b.dataset.duplicateRoutine));
+      $$("[data-delete-routine]").forEach(b=>b.onclick=()=>deleteRoutine(b.dataset.deleteRoutine));
+      $$("[data-edit-block]").forEach(b=>b.onclick=()=>openBlockEditor(b.dataset.editBlock));
+      $$("[data-delete-block]").forEach(b=>b.onclick=()=>deleteBlock(b.dataset.deleteBlock));
+      $$("[data-block-to-routine]").forEach(b=>b.onclick=()=>blockToRoutine(b.dataset.blockToRoutine));
+      $$("[data-record-detail]").forEach(b=>b.onclick=()=>showRecordDetail(b.dataset.recordDetail));
+      $$("[data-record-delete]").forEach(b=>b.onclick=()=>deleteRecord(b.dataset.recordDelete));
+      $$("[data-record-rerun]").forEach(b=>b.onclick=()=>rerunRecord(b.dataset.recordRerun));
+    }
+
+    function blankItem(type="work"){
+      return {
+        id:uid("item"),type,
+        name:type==="work"?"새 운동":"휴식",
+        seconds:type==="work"?30:20,
+        note:"",
+        metronome:{enabled:false,bpm:type==="work"?60:60,beats:4}
+      };
+    }
+
+    function openRoutineEditor(id=null, seed=null){
+      const existing=id?state.routines.find(r=>r.id===id):null;
+      routineDraft=clone(existing || seed || {
+        id:uid("routine"),name:"",prep:10,cooldown:30,memo:"",alertMode:"default",
+        items:[blankItem("work"),blankItem("rest")],repeats:[],createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()
+      });
+      $("#routineModalTitle").textContent=existing?"루틴 수정":"새 루틴";
+      $("#routineId").value=routineDraft.id;
+      $("#routineName").value=routineDraft.name;
+      $("#routinePrep").value=routineDraft.prep||0;
+      $("#routineCooldown").value=routineDraft.cooldown||0;
+      $("#routineMemo").value=routineDraft.memo||"";
+      $("#routineAlertMode").value=routineDraft.alertMode||"default";
+      renderSequenceEditor();
+      renderRepeatList();
+      openModal("routineModal");
+    }
+
+    function sequenceItemHtml(item,index,block=false){
+      return `<div class="seq-item" data-index="${index}" data-type="${item.type}">
+        <div class="drag">${index+1}</div>
+        <select data-field="type" aria-label="활동 유형">
+          <option value="work" ${item.type==="work"?"selected":""}>운동</option>
+          <option value="rest" ${item.type==="rest"?"selected":""}>휴식</option>
+        </select>
+        <input data-field="name" type="text" maxlength="40" value="${escapeHtml(item.name)}" placeholder="활동명">
+        <input data-field="seconds" type="number" min="1" max="3600" value="${item.seconds}" aria-label="시간(초)">
+        <input class="seq-note" data-field="note" type="text" maxlength="100" value="${escapeHtml(item.note||"")}" placeholder="실행 화면에 표시할 메모">
+        <div class="seq-actions">
+          ${!block?`<button type="button" class="btn small ${item.metronome?.enabled?"secondary":""}" data-metro="${index}" title="메트로놈">${item.metronome?.enabled?`${item.metronome.bpm} BPM`:"박자"}</button>`:""}
+          <button type="button" class="btn icon small" data-move-up="${index}" title="위로">↑</button>
+          <button type="button" class="btn icon small" data-move-down="${index}" title="아래로">↓</button>
+          <button type="button" class="btn icon small danger" data-remove-item="${index}" title="삭제">×</button>
+        </div>
+      </div>`;
+    }
+
+    function renderSequenceEditor(){
+      const el=$("#sequenceEditor");
+      el.innerHTML=routineDraft.items.length?routineDraft.items.map((i,n)=>sequenceItemHtml(i,n,false)).join(""):`<div class="empty">활동을 하나 이상 추가하세요.</div>`;
+      bindSequenceEditor(el,false);
+    }
+
+    function bindSequenceEditor(el, block=false){
+      const draft=block?blockDraft:routineDraft;
+      $$(".seq-item",el).forEach(row=>{
+        const index=Number(row.dataset.index);
+        $$("[data-field]",row).forEach(input=>{
+          input.onchange=()=>{
+            const field=input.dataset.field;
+            draft.items[index][field]=field==="seconds"?clamp(Number(input.value)||1,1,3600):input.value;
+            if(field==="type") {
+              if(draft.items[index].name==="새 운동" || draft.items[index].name==="휴식") draft.items[index].name=input.value==="work"?"새 운동":"휴식";
+              block?renderBlockSequence():renderSequenceEditor();
+            }
+          };
+          if(input.tagName==="INPUT" && input.type==="text") input.oninput=()=>draft.items[index][input.dataset.field]=input.value;
+        });
+      });
+      $$("[data-move-up]",el).forEach(b=>b.onclick=()=>moveItem(Number(b.dataset.moveUp),-1,block));
+      $$("[data-move-down]",el).forEach(b=>b.onclick=()=>moveItem(Number(b.dataset.moveDown),1,block));
+      $$("[data-remove-item]",el).forEach(b=>b.onclick=()=>removeItem(Number(b.dataset.removeItem),block));
+      if(!block) $$("[data-metro]",el).forEach(b=>b.onclick=()=>configureMetronome(Number(b.dataset.metro)));
+    }
+
+    function moveItem(index,delta,block=false){
+      const draft=block?blockDraft:routineDraft;
+      const target=index+delta;
+      if(target<0||target>=draft.items.length)return;
+      [draft.items[index],draft.items[target]]=[draft.items[target],draft.items[index]];
+      if(!block) draft.repeats=[];
+      block?renderBlockSequence():renderSequenceEditor();
+      if(!block) renderRepeatList();
+    }
+
+    function removeItem(index,block=false){
+      const draft=block?blockDraft:routineDraft;
+      draft.items.splice(index,1);
+      if(!block) draft.repeats=[];
+      block?renderBlockSequence():renderSequenceEditor();
+      if(!block) renderRepeatList();
+    }
+
+    function configureMetronome(index){
+      const item=routineDraft.items[index];
+      const enabled=confirm(item.metronome?.enabled ? "메트로놈을 끄시겠습니까? 취소를 누르면 설정을 변경합니다." : "이 활동에서 메트로놈을 사용하시겠습니까?");
+      if(!item.metronome?.enabled && !enabled)return;
+      if(item.metronome?.enabled && enabled){
+        item.metronome.enabled=false;
+      }else{
+        const bpm=prompt("BPM을 입력하세요. (30~240)",String(item.metronome?.bpm||60));
+        if(bpm===null)return;
+        const beats=prompt("박자를 입력하세요. (1~4박)",String(item.metronome?.beats||4));
+        if(beats===null)return;
+        item.metronome={enabled:true,bpm:clamp(Number(bpm)||60,30,240),beats:clamp(Number(beats)||4,1,4)};
+      }
+      renderSequenceEditor();
+    }
+
+    function renderRepeatList(){
+      const el=$("#repeatList");
+      el.innerHTML=routineDraft.repeats.length?routineDraft.repeats.map((r,i)=>{
+        const start=routineDraft.items[r.startIndex]?.name||"?";
+        const end=routineDraft.items[r.endIndex]?.name||"?";
+        return `<div class="repeat-chip"><div><strong>${escapeHtml(start)} → ${escapeHtml(end)}</strong><div class="helper">${r.endIndex-r.startIndex+1}개 활동 · ${r.count}회 반복</div></div><button type="button" class="btn small danger" data-remove-repeat="${i}">삭제</button></div>`;
+      }).join(""):`<div class="helper">등록된 반복 구간이 없습니다.</div>`;
+      $$("[data-remove-repeat]",el).forEach(b=>b.onclick=()=>{routineDraft.repeats.splice(Number(b.dataset.removeRepeat),1);renderRepeatList()});
+    }
+
+    function openRepeatEditor(){
+      if(routineDraft.items.length<1){toast("먼저 활동을 추가하세요.");return}
+      const options=routineDraft.items.map((i,n)=>`<option value="${n}">${n+1}. ${escapeHtml(i.name)}</option>`).join("");
+      $("#repeatStart").innerHTML=options;
+      $("#repeatEnd").innerHTML=options;
+      $("#repeatEnd").value=String(routineDraft.items.length-1);
+      $("#repeatCount").value=3;
+      openModal("repeatModal");
+    }
+
+    function rangesOverlap(a,b){
+      return Math.max(a.startIndex,b.startIndex) <= Math.min(a.endIndex,b.endIndex);
+    }
+
+    function validateRoutine(r){
+      if(!r.name.trim())return "루틴명을 입력하세요.";
+      if(!r.items.length)return "활동을 하나 이상 추가하세요.";
+      if(r.items.some(i=>!i.name.trim() || Number(i.seconds)<1))return "모든 활동명과 시간을 확인하세요.";
+      for(const rep of r.repeats){
+        if(rep.startIndex>rep.endIndex)return "반복 시작 지점은 종료 지점보다 앞이어야 합니다.";
+      }
+      for(let i=0;i<r.repeats.length;i++)for(let j=i+1;j<r.repeats.length;j++)if(rangesOverlap(r.repeats[i],r.repeats[j]))return "반복 구간은 서로 겹치거나 중첩될 수 없습니다.";
+      return "";
+    }
+
+    function duplicateRoutine(id){
+      const r=state.routines.find(x=>x.id===id); if(!r)return;
+      const copy=clone(r); copy.id=uid("routine");copy.name=`${copy.name} 복사본`;copy.createdAt=new Date().toISOString();copy.updatedAt=copy.createdAt;
+      copy.items.forEach(i=>i.id=uid("item"));copy.repeats.forEach(x=>x.id=uid("repeat"));
+      state.routines.unshift(copy);saveState();renderRoutines();toast("루틴을 복제했습니다.");
+    }
+
+    function deleteRoutine(id){
+      const r=state.routines.find(x=>x.id===id); if(!r)return;
+      if(!confirm(`"${r.name}" 루틴을 삭제하시겠습니까?`))return;
+      state.routines=state.routines.filter(x=>x.id!==id);saveState();renderRoutines();renderHome();toast("루틴을 삭제했습니다.");
+    }
+
+    function openBlockEditor(id=null){
+      const existing=id?state.blocks.find(b=>b.id===id):null;
+      blockDraft=clone(existing||{id:uid("block"),name:"",items:[blankItem("work"),blankItem("rest")],updatedAt:new Date().toISOString()});
+      $("#blockModalTitle").textContent=existing?"운동 블록 수정":"새 운동 블록";
+      $("#blockId").value=blockDraft.id;$("#blockName").value=blockDraft.name;
+      renderBlockSequence();openModal("blockModal");
+    }
+
+    function renderBlockSequence(){
+      const el=$("#blockSequenceEditor");
+      el.innerHTML=blockDraft.items.length?blockDraft.items.map((i,n)=>sequenceItemHtml(i,n,true)).join(""):`<div class="empty">활동을 추가하세요.</div>`;
+      bindSequenceEditor(el,true);
+    }
+
+    function deleteBlock(id){
+      const b=state.blocks.find(x=>x.id===id);if(!b)return;
+      if(!confirm(`"${b.name}" 블록을 삭제하시겠습니까?`))return;
+      state.blocks=state.blocks.filter(x=>x.id!==id);saveState();renderBlocks();toast("블록을 삭제했습니다.");
+    }
+
+    function blockToRoutine(id){
+      const b=state.blocks.find(x=>x.id===id);if(!b)return;
+      openRoutineEditor(null,{
+        id:uid("routine"),name:b.name,prep:10,cooldown:20,memo:"",alertMode:"default",
+        items:clone(b.items).map(i=>({...i,id:uid("item")})),repeats:[],createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()
+      });
+    }
+
+    function createTimerState(){
+      return {
+        routine:null,queue:[],index:0,remaining:0,running:false,started:false,finished:false,
+        interval:null,startedAt:null,lastTick:null,actualWork:0,actualRest:0,actualTotal:0,
+        currentSegmentElapsed:0,metronomeNext:0,beat:0,preStart:true
+      };
+    }
+
+    function buildTimerQueue(r){
+      const q=[];
+      if(Number(r.prep)>0)q.push({id:uid("prep"),type:"prep",name:"준비",seconds:Number(r.prep),note:r.memo||"운동을 준비하세요.",metronome:{enabled:false}});
+      routineExpandedItems(r).forEach(i=>q.push(i));
+      if(Number(r.cooldown)>0)q.push({id:uid("cool"),type:"cool",name:"정리 운동",seconds:Number(r.cooldown),note:"호흡을 정리하고 가볍게 몸을 풀어주세요.",metronome:{enabled:false}});
+      return q;
+    }
+
+    function startRoutineById(id){
+      const r=state.routines.find(x=>x.id===id);if(!r)return;
+      stopTimerLoop();
+      timer=createTimerState();
+      timer.routine=clone(r);
+      timer.queue=buildTimerQueue(r);
+      timer.remaining=timer.queue[0]?.seconds||0;
+      state.settings.lastRoutineId=id;saveState();
+      $("#timerPlayBtn").disabled=false;
+      $("#timerSkipBtn").disabled=false;
+      $("#timerStopBtn").disabled=false;
+      renderTimer();
+      navigate("timer");
+    }
+
+    function quickStart(){
+      const id=state.settings.lastRoutineId || state.routines[0]?.id;
+      if(id)startRoutineById(id);else navigate("routines");
+    }
+
+    function resolvedAlertMode(){
+      const mode=timer.routine?.alertMode;
+      return mode && mode!=="default" ? mode : state.settings.alertMode;
+    }
+
+    function renderTimer(){
+      if(!timer.routine)return;
+      const current=timer.queue[timer.index]||{};
+      const total=timer.queue.reduce((a,i)=>a+Number(i.seconds||0),0);
+      const before=timer.queue.slice(0,timer.index).reduce((a,i)=>a+Number(i.seconds||0),0);
+      const elapsedCurrent=Math.max(0,Number(current.seconds||0)-timer.remaining);
+      const progress=total?((before+elapsedCurrent)/total)*100:0;
+      $("#timerRoutineTitle").textContent=timer.routine.name;
+      $("#timerSummary").textContent=`${timer.index+1}/${timer.queue.length} 단계 · 전체 ${fmtLong(total)}`;
+      $("#timerPhaseLabel").textContent=({work:"WORK",rest:"REST",prep:"READY",cool:"COOL DOWN"}[current.type]||"DONE");
+      $("#timerActivity").textContent=current.name||"완료";
+      $("#timerCount").textContent=fmt(timer.remaining);
+      $("#timerNote").textContent=current.note||"등록된 메모가 없습니다.";
+      const next=timer.queue[timer.index+1];
+      $("#timerNext").textContent=next?`다음: ${next.name} · ${fmtLong(next.seconds)}`:"마지막 활동";
+      $("#overallProgressBar").style.width=`${clamp(progress,0,100)}%`;
+      $("#timerPlayBtn").textContent=timer.running?"일시정지":timer.started?"계속":"시작";
+      const boxes=timer.queue.map((x,i)=>`<span class="round-box ${i<timer.index?"done":i===timer.index?"current":""}" title="${escapeHtml(x.name)}"></span>`).join("");
+      $("#timerRoundBoxes").innerHTML=boxes;
+      renderBeatMeter(current);
+    }
+
+    function renderBeatMeter(current){
+      const meter=$("#beatMeter");
+      if(current?.metronome?.enabled){
+        meter.innerHTML=`<span>${current.metronome.bpm} BPM · ${current.metronome.beats}박</span>`+
+          Array.from({length:current.metronome.beats},(_,i)=>`<span class="beat-dot ${timer.beat===i?"active":""}"></span>`).join("");
+      }else{
+        meter.innerHTML=`<span>메트로놈 꺼짐</span>`;
+      }
+    }
+
+    async function toggleTimer(){
+      if(timer.finished)return;
+      if(timer.running){pauseTimer();return}
+      await ensureAudio();
+      timer.running=true;
+      if(!timer.started){
+        timer.started=true;timer.startedAt=new Date();timer.lastTick=performance.now();
+        announceCurrent();
+        requestWakeLock();
+      }else{
+        timer.lastTick=performance.now();
+      }
+      timer.interval=setInterval(timerTick,100);
+      renderTimer();
+    }
+
+    function pauseTimer(){
+      timer.running=false;stopTimerLoop();renderTimer();releaseWakeLock();
+    }
+
+    function stopTimerLoop(){
+      if(timer.interval){clearInterval(timer.interval);timer.interval=null}
+    }
+
+    function timerTick(){
+      if(!timer.running)return;
+      const now=performance.now();
+      const dt=Math.min((now-timer.lastTick)/1000,.5);
+      timer.lastTick=now;
+      timer.remaining-=dt;
+      timer.actualTotal+=dt;
+      timer.currentSegmentElapsed+=dt;
+      const current=timer.queue[timer.index];
+      if(current?.type==="work")timer.actualWork+=dt;
+      if(current?.type==="rest")timer.actualRest+=dt;
+
+      handleCountdownCues(current);
+      handleMetronome(current,now);
+
+      if(timer.remaining<=0){
+        timer.remaining=0;
+        transitionCue();
+        timer.index++;
+        timer.currentSegmentElapsed=0;timer.beat=0;timer.metronomeNext=0;
+        if(timer.index>=timer.queue.length){completeTimer();return}
+        timer.remaining=timer.queue[timer.index].seconds;
+        announceCurrent();
+      }
+      renderTimer();
+    }
+
+    function handleCountdownCues(current){
+      const mode=resolvedAlertMode();
+      if(!["beep","beepVoice"].includes(mode))return;
+      const whole=Math.ceil(timer.remaining);
+      if(whole<=3 && whole>=1 && timer._lastCountdown!==whole){
+        timer._lastCountdown=whole;beep(620,.07,.13);
+      }
+      if(whole>3)timer._lastCountdown=null;
+    }
+
+    function handleMetronome(current,now){
+      const metro=current?.metronome;
+      if(!metro?.enabled)return;
+      const interval=60000/clamp(Number(metro.bpm)||60,30,240);
+      if(!timer.metronomeNext)timer.metronomeNext=now;
+      if(now>=timer.metronomeNext){
+        const beatIndex=timer.beat%clamp(Number(metro.beats)||4,1,4);
+        beep(beatIndex===0?930:700,.035,beatIndex===0?.12:.075);
+        timer.beat=(beatIndex+1)%metro.beats;
+        timer.metronomeNext+=interval;
+      }
+    }
+
+    function transitionCue(){
+      const mode=resolvedAlertMode();
+      if(["beep","beepVoice"].includes(mode))beep(1040,.16,.22);
+      if(state.settings.vibrate && navigator.vibrate)navigator.vibrate([70,40,110]);
+    }
+
+    function announceCurrent(){
+      const current=timer.queue[timer.index];if(!current)return;
+      const mode=resolvedAlertMode();
+      if(["voice","beepVoice"].includes(mode))speak(`${current.name}, ${fmtLong(current.seconds)}`);
+      if(state.settings.readMemo && current.note)setTimeout(()=>speak(current.note),500);
+    }
+
+    function skipTimer(){
+      if(!timer.routine || timer.finished)return;
+      transitionCue();
+      timer.index++;
+      timer.currentSegmentElapsed=0;timer.beat=0;timer.metronomeNext=0;
+      if(timer.index>=timer.queue.length){completeTimer();return}
+      timer.remaining=timer.queue[timer.index].seconds;
+      announceCurrent();renderTimer();
+    }
+
+    function stopTimer(){
+      if(!timer.started){navigate("home");return}
+      if(!confirm("운동을 중단하고 현재까지의 기록을 저장하시겠습니까?"))return;
+      finalizeRecord("stopped");
+      resetTimerAfterFinish();
+      navigate("records");
+    }
+
+    function completeTimer(){
+      timer.finished=true;timer.running=false;stopTimerLoop();releaseWakeLock();
+      beep(880,.18,.25);setTimeout(()=>beep(1170,.24,.28),190);
+      speak("운동을 완료했습니다.");
+      finalizeRecord("completed");
+      $("#timerActivity").textContent="완료";
+      $("#timerPhaseLabel").textContent="FINISH";
+      $("#timerCount").textContent="00:00";
+      $("#timerNote").textContent="수고했습니다. 기록이 저장되었습니다.";
+      $("#timerNext").textContent="운동 완료";
+      $("#overallProgressBar").style.width="100%";
+      $("#timerPlayBtn").disabled=true;
+      $("#timerSkipBtn").disabled=true;
+      $("#timerStopBtn").disabled=true;
+      toast("운동 완료 기록을 저장했습니다.");
+    }
+
+    function finalizeRecord(status){
+      if(!timer.startedAt||!timer.routine)return;
+      state.records.unshift({
+        id:uid("record"),
+        routineId:timer.routine.id,
+        routineName:timer.routine.name,
+        routineVersion:timer.routine.updatedAt||timer.routine.createdAt,
+        status,
+        startedAt:timer.startedAt.toISOString(),
+        endedAt:new Date().toISOString(),
+        actualTotal:Math.round(timer.actualTotal),
+        actualWork:Math.round(timer.actualWork),
+        actualRest:Math.round(timer.actualRest),
+        snapshot:clone(timer.routine),
+        dayMemo:""
+      });
+      saveState();
+    }
+
+    function resetTimerAfterFinish(){
+      stopTimerLoop();releaseWakeLock();timer=createTimerState();
+    }
+
+    function showRecordDetail(id){
+      const r=state.records.find(x=>x.id===id);if(!r)return;
+      const start=new Date(r.startedAt),end=r.endedAt?new Date(r.endedAt):null;
+      const planned=r.snapshot?routineTotals(r.snapshot):null;
+      $("#recordDetail").innerHTML=`
+        <div class="grid two">
+          <div class="stat"><strong>${r.status==="completed"?"완료":"중단"}</strong><span>상태</span></div>
+          <div class="stat"><strong>${fmtLong(r.actualTotal)}</strong><span>실제 전체 시간</span></div>
+          <div class="stat"><strong>${fmtLong(r.actualWork)}</strong><span>실제 운동 시간</span></div>
+          <div class="stat"><strong>${fmtLong(r.actualRest)}</strong><span>실제 휴식 시간</span></div>
+        </div>
+        <div class="card" style="margin-top:14px;box-shadow:none">
+          <div class="row-title">${escapeHtml(r.routineName)}</div>
+          <p>${dateKey(start)} ${start.toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})} – ${end?end.toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"}):"-"}</p>
+          ${planned?`<p>계획 시간: 전체 ${fmtLong(planned.total)}, 운동 ${fmtLong(planned.work)}, 휴식 ${fmtLong(planned.rest)}</p>`:""}
+          <label for="recordDayMemo">일자 메모</label>
+          <textarea id="recordDayMemo" placeholder="이 날의 운동 상태나 특이사항을 기록하세요.">${escapeHtml(r.dayMemo||"")}</textarea>
+          <div class="actions" style="justify-content:flex-end;margin-top:10px"><button class="btn primary" id="saveRecordMemoBtn">메모 저장</button></div>
+        </div>
+        ${r.snapshot?`<div class="card" style="margin-top:14px;box-shadow:none"><h3>운동 구성</h3>${routineExpandedItems(r.snapshot).map((i,n)=>`<div class="repeat-chip"><div><strong>${n+1}. ${escapeHtml(i.name)}</strong><div class="helper">${i.type==="work"?"운동":"휴식"} · ${fmtLong(i.seconds)}${i.note?` · ${escapeHtml(i.note)}`:""}</div></div></div>`).join("")}</div>`:""}
+      `;
+      $("#saveRecordMemoBtn").onclick=()=>{r.dayMemo=$("#recordDayMemo").value;saveState();toast("기록 메모를 저장했습니다.");};
+      openModal("recordModal");
+    }
+
+    function deleteRecord(id){
+      if(!confirm("이 운동 기록을 삭제하시겠습니까?"))return;
+      state.records=state.records.filter(x=>x.id!==id);saveState();renderRecords();renderHome();toast("기록을 삭제했습니다.");
+    }
+
+    function rerunRecord(id){
+      const r=state.records.find(x=>x.id===id);if(!r?.snapshot)return;
+      const copy=clone(r.snapshot);copy.id=uid("routine");copy.name=`${copy.name} 재추가`;copy.createdAt=new Date().toISOString();copy.updatedAt=copy.createdAt;
+      copy.items.forEach(i=>i.id=uid("item"));copy.repeats.forEach(x=>x.id=uid("repeat"));
+      state.routines.unshift(copy);saveState();navigate("routines");toast("기록의 구성을 새 루틴으로 추가했습니다.");
+    }
+
+    async function ensureAudio(){
+      if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+      if(audioCtx.state==="suspended")await audioCtx.resume();
+      return audioCtx;
+    }
+
+    async function beep(freq=800,duration=.08,gain=.12){
+      try{
+        const ctx=await ensureAudio();
+        const o=ctx.createOscillator(),g=ctx.createGain();
+        o.type="sine";o.frequency.value=freq;
+        g.gain.value=gain*Number(state.settings.soundVolume||0);
+        o.connect(g);g.connect(ctx.destination);
+        const now=ctx.currentTime;
+        g.gain.setValueAtTime(g.gain.value,now);
+        g.gain.exponentialRampToValueAtTime(.0001,now+duration);
+        o.start(now);o.stop(now+duration);
+      }catch(e){console.warn(e)}
+    }
+
+    function speak(text){
+      if(!("speechSynthesis" in window)||!text)return;
+      speechSynthesis.cancel();
+      const u=new SpeechSynthesisUtterance(text);
+      u.lang="ko-KR";u.volume=Number(state.settings.voiceVolume||.8);u.rate=.98;
+      speechSynthesis.speak(u);
+    }
+
+    async function requestWakeLock(){
+      if(!state.settings.wakeLock||!("wakeLock" in navigator))return;
+      try{wakeLock=await navigator.wakeLock.request("screen")}catch(e){console.warn("Wake Lock 불가",e)}
+    }
+    function releaseWakeLock(){if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null}}
+
+    function exportAll(){
+      download(`RUDI_backup_${dateKey(new Date())}.json`,JSON.stringify(state,null,2));
+      toast("전체 데이터를 내보냈습니다.");
+    }
+
+    function importAll(file){
+      const reader=new FileReader();
+      reader.onload=()=>{
+        try{
+          const data=JSON.parse(reader.result);
+          if(!data||!Array.isArray(data.routines)||!Array.isArray(data.records))throw new Error("형식 오류");
+          state={...defaultState(),...data,schemaVersion,settings:{...defaultState().settings,...(data.settings||{})}};
+          saveState("복원됨");renderHome();renderRoutines();renderBlocks();renderRecords();renderSettings();toast("데이터를 복원했습니다.");
+        }catch(e){alert("가져올 수 없는 데이터 파일입니다.")}
+      };
+      reader.readAsText(file);
+    }
+
+    function resetAll(){
+      if(!confirm("모든 데이터를 삭제하고 샘플 상태로 초기화하시겠습니까?"))return;
+      stopTimerLoop();state=defaultState();saveState("초기화됨");
+      renderHome();renderRoutines();renderBlocks();renderRecords();renderSettings();navigate("home");toast("샘플 데이터로 초기화했습니다.");
+    }
+
+    function updateSetting(key,value){
+      state.settings[key]=value;saveState();
+    }
+
+    // Static event bindings
+    $$(".nav-btn[data-view]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.view)));
+    $$("[data-go]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.go)));
+    $$("[data-close]").forEach(b=>b.addEventListener("click",()=>closeModal(b.dataset.close)));
+    $$(".modal-wrap").forEach(w=>w.addEventListener("click",e=>{if(e.target===w)w.classList.remove("open")}));
+
+    $("#quickStartBtn").onclick=quickStart;
+    $("#newRoutineBtn").onclick=()=>openRoutineEditor();
+    $("#newBlockBtn").onclick=()=>openBlockEditor();
+    $("#addWorkItemBtn").onclick=()=>{routineDraft.items.push(blankItem("work"));renderSequenceEditor()};
+    $("#addRestItemBtn").onclick=()=>{routineDraft.items.push(blankItem("rest"));renderSequenceEditor()};
+    $("#addRepeatBtn").onclick=openRepeatEditor;
+
+    $("#repeatForm").onsubmit=e=>{
+      e.preventDefault();
+      const rep={id:uid("repeat"),startIndex:Number($("#repeatStart").value),endIndex:Number($("#repeatEnd").value),count:clamp(Number($("#repeatCount").value)||2,2,50)};
+      if(rep.startIndex>rep.endIndex){alert("시작 활동은 종료 활동보다 앞에 있어야 합니다.");return}
+      if(routineDraft.repeats.some(x=>rangesOverlap(x,rep))){alert("기존 반복 구간과 겹치거나 중첩됩니다.");return}
+      routineDraft.repeats.push(rep);renderRepeatList();closeModal("repeatModal");
+    };
+
+    $("#routineForm").onsubmit=e=>{
+      e.preventDefault();
+      routineDraft.name=$("#routineName").value.trim();
+      routineDraft.prep=clamp(Number($("#routinePrep").value)||0,0,600);
+      routineDraft.cooldown=clamp(Number($("#routineCooldown").value)||0,0,600);
+      routineDraft.memo=$("#routineMemo").value.trim();
+      routineDraft.alertMode=$("#routineAlertMode").value;
+      routineDraft.updatedAt=new Date().toISOString();
+      const err=validateRoutine(routineDraft);if(err){alert(err);return}
+      const idx=state.routines.findIndex(r=>r.id===routineDraft.id);
+      if(idx>=0)state.routines[idx]=clone(routineDraft);else state.routines.unshift(clone(routineDraft));
+      saveState();closeModal("routineModal");renderRoutines();renderHome();toast("루틴을 저장했습니다.");
+    };
+
+    $("#blockAddWorkBtn").onclick=()=>{blockDraft.items.push(blankItem("work"));renderBlockSequence()};
+    $("#blockAddRestBtn").onclick=()=>{blockDraft.items.push(blankItem("rest"));renderBlockSequence()};
+    $("#blockForm").onsubmit=e=>{
+      e.preventDefault();blockDraft.name=$("#blockName").value.trim();blockDraft.updatedAt=new Date().toISOString();
+      if(!blockDraft.name||!blockDraft.items.length||blockDraft.items.some(i=>!i.name.trim()||i.seconds<1)){alert("블록명과 활동 구성을 확인하세요.");return}
+      const idx=state.blocks.findIndex(b=>b.id===blockDraft.id);
+      if(idx>=0)state.blocks[idx]=clone(blockDraft);else state.blocks.unshift(clone(blockDraft));
+      saveState();closeModal("blockModal");renderBlocks();toast("운동 블록을 저장했습니다.");
+    };
+
+    $("#timerPlayBtn").onclick=toggleTimer;
+    $("#timerSkipBtn").onclick=skipTimer;
+    $("#timerStopBtn").onclick=stopTimer;
+    $("#exitTimerBtn").onclick=()=>{
+      if(!timer.finished && (timer.running||timer.started)){
+        if(!confirm("타이머를 종료하고 나가시겠습니까? 현재 기록은 저장되지 않습니다."))return;
+      }
+      resetTimerAfterFinish();
+      $("#timerPlayBtn").disabled=false;
+      $("#timerSkipBtn").disabled=false;
+      $("#timerStopBtn").disabled=false;
+      navigate("home");
+    };
+
+    $("#alertMode").onchange=e=>updateSetting("alertMode",e.target.value);
+    $("#soundVolume").oninput=e=>{$("#soundVolumeText").textContent=`${Math.round(e.target.value*100)}%`;updateSetting("soundVolume",Number(e.target.value))};
+    $("#voiceVolume").oninput=e=>{$("#voiceVolumeText").textContent=`${Math.round(e.target.value*100)}%`;updateSetting("voiceVolume",Number(e.target.value))};
+    $("#wakeLockSetting").onchange=e=>updateSetting("wakeLock",e.target.checked);
+    $("#readMemoSetting").onchange=e=>updateSetting("readMemo",e.target.checked);
+    $("#vibrateSetting").onchange=e=>updateSetting("vibrate",e.target.checked);
+    $("#previewSoundBtn").onclick=async()=>{beep(620,.07,.14);setTimeout(()=>beep(620,.07,.14),220);setTimeout(()=>beep(1040,.17,.22),440)};
+    $("#previewMetroBtn").onclick=()=>{[0,1,2,3].forEach((n)=>setTimeout(()=>beep(n===0?930:700,.04,n===0?.12:.075),n*500))};
+    $("#previewVoiceBtn").onclick=()=>speak("버피, 30초. 3초에 한 개 속도로 진행합니다.");
+    $("#exportAllBtn").onclick=exportAll;
+    $("#importAllInput").onchange=e=>{if(e.target.files[0])importAll(e.target.files[0]);e.target.value=""};
+    $("#resetAllBtn").onclick=resetAll;
+    $("#exportRecordsBtn").onclick=()=>download(`RUDI_records_${dateKey(new Date())}.json`,JSON.stringify(state.records,null,2));
+    $("#clearRecordsBtn").onclick=()=>{if(confirm("모든 운동 기록을 삭제하시겠습니까?")){state.records=[];saveState();renderRecords();renderHome();toast("기록을 초기화했습니다.")}};
+
+    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&timer.running)requestWakeLock()});
+    window.addEventListener("beforeunload",()=>{stopTimerLoop();releaseWakeLock()});
+    document.addEventListener("keydown",e=>{
+      if(!$("#view-timer").classList.contains("active"))return;
+      if(e.code==="Space" && !["INPUT","TEXTAREA","SELECT","BUTTON"].includes(document.activeElement.tagName)){e.preventDefault();toggleTimer()}
+      if(e.code==="ArrowRight")skipTimer();
+    });
+
+    renderHome();renderRoutines();renderBlocks();renderRecords();renderSettings();
+  })();
+  </script>
+</body>
+</html>
